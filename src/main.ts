@@ -27,6 +27,7 @@ import { PropertyTemplatesFeature } from './features/propertyTemplates/propertyT
 import { PinnedNotesFeature } from './features/pinnedNotes/pinnedNotes';
 import { TaskSweeperFeature } from './features/taskSweeper/taskSweeper';
 import { FloatingNoteFeature } from './features/floatingNote/floatingNote';
+import { EmptyTrashFeature } from './features/emptyTrash/emptyTrash';
 import { WorkspaceCompatibility } from './features/floatingNote/layoutGuard';
 
 const DEVICE_DISABLED_PREFIX = 'better-tabs-and-notes:disabled-on-device:';
@@ -60,6 +61,7 @@ export default class BetterTabsPlugin extends Plugin {
 		pinnedNotes: PinnedNotesFeature;
 		taskSweeper: TaskSweeperFeature;
 		floatingNote: FloatingNoteFeature;
+		emptyTrash: EmptyTrashFeature;
 	};
 
 	/**
@@ -102,6 +104,7 @@ export default class BetterTabsPlugin extends Plugin {
 			pinnedNotes: new PinnedNotesFeature(this),
 			taskSweeper: new TaskSweeperFeature(this),
 			floatingNote: new FloatingNoteFeature(this),
+			emptyTrash: new EmptyTrashFeature(this),
 		};
 
 		// Register the settings tab first, so it's there even if a feature fails.

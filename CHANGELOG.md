@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.0.41] - 2026-12-04
+
+### Added
+- Empty trash, from Trash Explorer by Per Mortensen: the command "Empty the .trash folder" and an "Empty trash" button in the settings permanently delete everything in Obsidian's `.trash` folder, after saying how much is there and asking. The settings show how much the trash holds.
+
 ## [0.0.40] - 2026-11-20
 
 ### Fixed

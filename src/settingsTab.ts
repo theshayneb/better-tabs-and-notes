@@ -89,6 +89,10 @@ const FEATURE_INFO: Record<FeatureId, { name: string; desc: string }> = {
 		name: 'Floating note',
 		desc: 'One note in its own small window that floats over other apps. A shortcut that works from any app (Alt+P) shows and hides it; pin it on top, fade it, or pick another note. Desktop only.',
 	},
+	emptyTrash: {
+		name: 'Empty trash',
+		desc: 'Permanently delete everything in Obsidian\'s .trash folder, with the button below or the command "Empty the .trash folder". It always asks first.',
+	},
 };
 
 const COLOR_OPTIONS: Record<ColorChoice, string> = { default: 'Theme default', accent: 'Accent color', custom: 'Custom' };
@@ -168,6 +172,7 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 		this.section('pinnedNotes', el => this.renderPinnedNotes(el));
 		this.section('taskSweeper', el => this.renderTaskSweeper(el));
 		this.section('floatingNote', el => this.renderFloatingNote(el));
+		this.section('emptyTrash', el => this.renderEmptyTrash(el));
 	}
 
 	/** The start page for this device only, overriding the synced "open on start" settings. */
@@ -791,6 +796,21 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 				await feature.importOriginalPlugins();
 				this.redraw();
 			}));
+	}
+
+	private renderEmptyTrash(el: HTMLElement): void {
+		const feature = this.plugin.features.emptyTrash;
+		const setting = new Setting(el).setName('Trash folder')
+			// eslint-disable-next-line obsidianmd/ui/sentence-case -- names of Obsidian's own settings
+			.setDesc('Files only go there when "Deleted files" (Settings, Files and links) is set to "Move to Obsidian trash". Counting…');
+		const refresh = () => void feature.describe().then(what => {
+			setting.setDesc(`Files only go there when "Deleted files" (Settings, Files and links) is set to "Move to Obsidian trash". It holds ${what}. Only this device's trash: Obsidian Sync doesn't sync it.`);
+		});
+		setting.addButton(b => b.setButtonText('Empty trash').setWarning().onClick(async () => {
+			await feature.emptyTrash();
+			refresh();
+		}));
+		refresh();
 	}
 
 	private renderFloatingNote(el: HTMLElement): void {

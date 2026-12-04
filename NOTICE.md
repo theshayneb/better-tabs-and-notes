@@ -1,8 +1,8 @@
 # Third-party notices
 
-Better Tabs and Notes combines the features of nineteen Obsidian plugins. It is
+Better Tabs and Notes combines the features of twenty Obsidian plugins. It is
 licensed under the GNU General Public License v3.0 (see `LICENSE`), because
-one of them, Edit mode switch, is GPL-3.0. The other eighteen are under permissive
+one of them, Edit mode switch, is GPL-3.0. The other nineteen are under permissive
 licenses whose notices are reproduced below as they require.
 
 | Feature here | Original plugin | Author | License |
@@ -26,6 +26,7 @@ licenses whose notices are reproduced below as they require.
 | Pinned notes (ribbon dividers) | [obsidian-ribbon-divider](https://github.com/andrewmcgivery/obsidian-ribbon-divider) | Andrew McGivery | MIT |
 | Task sweeper | [task-sweeper](https://github.com/BryanHogan/task-sweeper) | Bryan Hogan | 0BSD |
 | Floating note | [popnote](https://github.com/iijarrett/popnote) | JD (iijarrett) | MIT |
+| Empty trash (emptying only) | [obsidian-trash-explorer](https://github.com/proog/obsidian-trash-explorer) | Per Mortensen | MIT |
 
 ---
 
@@ -436,6 +437,34 @@ module (Quick Tray, MIT).
 MIT License
 
 Copyright (c) 2026 JD
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+## obsidian-trash-explorer
+
+Empty trash follows how it empties the trash (deleting the `.trash` folder).
+
+MIT License
+
+Copyright (c) 2022 Per Mortensen
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

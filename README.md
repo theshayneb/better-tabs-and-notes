@@ -20,6 +20,7 @@ One Obsidian plugin that replaces nineteen:
 | **Property templates**: properties by folder or tag, inserted and ordered with a click, and values to pick from | Part of [Fileclass](https://github.com/mdelobelle/fileclass) (new code) |
 | **Task sweeper**: completed tasks move to a dated Done section at the bottom of the note | [Task Sweeper](https://github.com/BryanHogan/task-sweeper) |
 | **Floating note**: a note in a small window over any app, shown and hidden with Alt+P from anywhere (desktop) | [PopNote](https://github.com/iijarrett/popnote) |
+| **Empty trash**: permanently delete everything in Obsidian's `.trash` folder, after asking | Part of [Trash Explorer](https://github.com/proog/obsidian-trash-explorer) |
 | **Pinned notes**: notes pinned to the ribbon, with dividers between icons, or to one menu button | [Pinned Notes Menu](https://github.com/theshayneb/pinned-notes-menu), which combined [Pinned Notes](https://github.com/vasilcoin002/pinned-notes-plugin-obsidian) and [Ribbon Divider](https://github.com/andrewmcgivery/obsidian-ribbon-divider) |
 
 Every feature can be turned on or off on its own in the settings, and also
@@ -340,6 +341,14 @@ now and then:
 - It uses parts of Electron that Obsidian doesn't document. If one is missing,
   just that part turns off, with a notice.
 
+### Empty trash
+
+- *Empty the .trash folder* (command) or the *Empty trash* button in the
+  settings permanently deletes everything in Obsidian's `.trash` folder, after
+  saying how much is there and asking. Files only go there when *Deleted files*
+  is set to *Move to Obsidian trash*.
+- Only that device's trash: Obsidian Sync doesn't sync it.
+
 ## Development
 
 ```
@@ -382,6 +391,7 @@ src/
     pinnedNotes/       pinned notes in the ribbon or a menu, ribbon dividers
     taskSweeper/       move completed tasks to a Done section
     floatingNote/      a note in a floating desktop window (from PopNote)
+    emptyTrash/        empty Obsidian's .trash folder
   shared/editLog.ts    merging settings edits from several devices by edit time
   shared/syncSettle.ts waiting for Obsidian Sync to settle
   shared/deviceMemory.ts things kept on this device only (local storage)

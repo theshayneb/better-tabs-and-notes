@@ -1,7 +1,7 @@
 # Better Tabs and Notes: notes for Claude Code
 
 An Obsidian plugin that combines Home tab, Open Tab Settings, Mononote, Edit
-mode switch, Pinned Daily Notes, Pinned Tabs Customizer, Scroll to Top, Frontmatter Cleaner, Multi Properties, Tag Wrangler (rename and merge only), Frontmatter Markdown Links and Nested Properties (both in part), Pinned Notes Menu (itself Pinned Notes and Ribbon Divider), Task Sweeper and PopNote. The owner is the
+mode switch, Pinned Daily Notes, Pinned Tabs Customizer, Scroll to Top, Frontmatter Cleaner, Multi Properties, Tag Wrangler (rename and merge only), Frontmatter Markdown Links and Nested Properties (both in part), Pinned Notes Menu (itself Pinned Notes and Ribbon Divider), Task Sweeper, PopNote and Trash Explorer (emptying only). The owner is the
 only user.
 
 ## Workflow
@@ -35,7 +35,7 @@ eslint-plugin-obsidianmd pins an older `obsidian` peer.
 - `src/types.d.ts` lists the undocumented Obsidian internals in use. Check them first when an Obsidian update breaks something.
 - The tab behaviour feature monkey-patches `Workspace.getLeaf`, `getUnpinnedLeaf`, `WorkspaceLeaf.openFile` and `Keymap.isModEvent`. Code that must open a file in one specific tab (e.g. the pinned daily note) wraps it in `withoutDedupe` from `src/shared/openFlags.ts`.
 - Don't give subclasses of Obsidian classes members that may clash with undocumented internals; use a `pw` prefix (as in `leaf.pwBtn`).
-- Keep logic that doesn't need Obsidian in plain modules (`rules.ts`, `searchIndex.ts`, `dailyNotePaths.ts`, `modes.ts`, `overrides.ts`, `bulkLogic.ts`, `tagLogic.ts`, `linkParse.ts`, `nestedValues.ts`, `hideLogic.ts`, `linkIconRules.ts`, `templateLogic.ts`, `pinnedNotesLogic.ts`, `sweepLogic.ts`, `noteRank.ts`, `floatingState.ts`, `layoutGuard.ts`, `shared/editLog.ts`) and test it in `tests/`.
+- Keep logic that doesn't need Obsidian in plain modules (`rules.ts`, `searchIndex.ts`, `dailyNotePaths.ts`, `modes.ts`, `overrides.ts`, `bulkLogic.ts`, `tagLogic.ts`, `linkParse.ts`, `nestedValues.ts`, `hideLogic.ts`, `linkIconRules.ts`, `templateLogic.ts`, `pinnedNotesLogic.ts`, `sweepLogic.ts`, `noteRank.ts`, `floatingState.ts`, `layoutGuard.ts`, `trashLogic.ts`, `shared/editLog.ts`) and test it in `tests/`.
 - Links in properties and nested properties patch the Properties panel's widgets (`app.metadataTypeManager`, declared in `src/types.d.ts`) and add entries to `metadataCache` `frontmatterLinks`. If properties look wrong after an Obsidian update, check those first.
 - Hide commands must never unregister, remove or disable a command: it only filters lists (the command palette plugin's `getCommands` and its modal's `getSuggestions`, or `app.commands.listCommands` for "everywhere"). `tests/hideCommandsFeature.test.ts` checks this with a stand-in for Obsidian.
 - Link icons registers a markdown post processor and a CodeMirror editor extension once, from `main.ts` (`registerPluginParts`); both do nothing while the feature is off. `@codemirror/*` are dev dependencies for types only, pinned to the versions `obsidian` expects; esbuild keeps them external.
