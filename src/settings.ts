@@ -5,7 +5,7 @@ import { parsePathList, type SweepScope } from './features/taskSweeper/sweepLogi
 import { DEFAULT_MENU_ICON, cleanItems, type PinnedItem } from './features/pinnedNotes/pinnedNotesLogic';
 import { moveChoicesIntoRules, type PropertyChoices, type TemplateRule } from './features/propertyTemplates/templateLogic';
 
-export const FEATURE_IDS = ['homeTab', 'tabs', 'editMode', 'dailyNote', 'pinnedIcons', 'scrollButtons', 'frontmatterCleaner', 'bulkProperties', 'tagRename', 'frontmatterLinks', 'nestedProperties', 'hideCommands', 'linkIcons', 'propertyTemplates', 'pinnedNotes', 'taskSweeper', 'floatingNote', 'emptyTrash'] as const;
+export const FEATURE_IDS = ['homeTab', 'tabs', 'editMode', 'dailyNote', 'pinnedIcons', 'scrollButtons', 'frontmatterCleaner', 'bulkProperties', 'tagRename', 'frontmatterLinks', 'nestedProperties', 'hideCommands', 'linkIcons', 'propertyTemplates', 'pinnedNotes', 'taskSweeper', 'floatingNote', 'emptyTrash', 'duplicateNotes'] as const;
 export type FeatureId = typeof FEATURE_IDS[number];
 
 // ---------------------------------------------------------------------------
@@ -281,6 +281,14 @@ export interface TaskSweeperSettings {
 }
 
 // ---------------------------------------------------------------------------
+// Duplicate notes
+
+export interface DuplicateNotesSettings {
+	/** Groups marked "not duplicates", by their notes' paths (see groupKey). */
+	ignored: string[];
+}
+
+// ---------------------------------------------------------------------------
 
 export interface PluginSettings {
 	features: Record<FeatureId, boolean>;
@@ -298,6 +306,7 @@ export interface PluginSettings {
 	propertyTemplates: PropertyTemplateSettings;
 	pinnedNotes: PinnedNotesSettings;
 	taskSweeper: TaskSweeperSettings;
+	duplicateNotes: DuplicateNotesSettings;
 }
 
 export const DEFAULT_SETTINGS: PluginSettings = {
@@ -320,6 +329,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
 		taskSweeper: true,
 		floatingNote: true,
 		emptyTrash: true,
+		duplicateNotes: true,
 	},
 	tabs: {
 		openInNewTab: true,
@@ -438,6 +448,9 @@ export const DEFAULT_SETTINGS: PluginSettings = {
 		showMenuButton: false,
 		menuIcon: DEFAULT_MENU_ICON,
 	},
+	duplicateNotes: {
+		ignored: [],
+	},
 	taskSweeper: {
 		autoSweep: false,
 		scope: 'global',
@@ -447,7 +460,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
 };
 
 type Section = Exclude<keyof PluginSettings, 'features'>;
-const SECTIONS: Section[] = ['tabs', 'homeTab', 'editMode', 'dailyNote', 'pinnedIcons', 'scrollButtons', 'frontmatterCleaner', 'bulkProperties', 'nestedProperties', 'hideCommands', 'linkIcons', 'propertyTemplates', 'pinnedNotes', 'taskSweeper'];
+const SECTIONS: Section[] = ['tabs', 'homeTab', 'editMode', 'dailyNote', 'pinnedIcons', 'scrollButtons', 'frontmatterCleaner', 'bulkProperties', 'nestedProperties', 'hideCommands', 'linkIcons', 'propertyTemplates', 'pinnedNotes', 'taskSweeper', 'duplicateNotes'];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);

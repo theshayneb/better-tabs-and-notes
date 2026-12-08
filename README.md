@@ -21,6 +21,7 @@ One Obsidian plugin that replaces nineteen:
 | **Task sweeper**: completed tasks move to a dated Done section at the bottom of the note | [Task Sweeper](https://github.com/BryanHogan/task-sweeper) |
 | **Floating note**: a note in a small window over any app, shown and hidden with Alt+P from anywhere (desktop) | [PopNote](https://github.com/iijarrett/popnote) |
 | **Empty trash**: permanently delete everything in Obsidian's `.trash` folder, after asking | Part of [Trash Explorer](https://github.com/proog/obsidian-trash-explorer) |
+| **Duplicate notes**: a dashboard, and a view for Bases, of notes with the same or nearly the same name | (new) |
 | **Pinned notes**: notes pinned to the ribbon, with dividers between icons, or to one menu button | [Pinned Notes Menu](https://github.com/theshayneb/pinned-notes-menu), which combined [Pinned Notes](https://github.com/vasilcoin002/pinned-notes-plugin-obsidian) and [Ribbon Divider](https://github.com/andrewmcgivery/obsidian-ribbon-divider) |
 
 Every feature can be turned on or off on its own in the settings, and also
@@ -349,6 +350,21 @@ now and then:
   is set to *Move to Obsidian trash*.
 - Only that device's trash: Obsidian Sync doesn't sync it.
 
+### Duplicate notes
+
+- *Show duplicate notes* opens a dashboard of notes, in any folder, whose names
+  are the same apart from a number at the end ("Note to self 1", "Note to self
+  2", "Note to self (3)", "copy"), case or punctuation, or nearly the same (one
+  to three letters different, depending on length). Names without letters
+  (daily notes) and series that differ only in a number in the middle ("Week 12
+  review") are left out.
+- Each note shows its folder, when it last changed and its size; click to open
+  it. *Ignore* marks a group as not duplicates (synced; it comes back if
+  another note joins the group).
+- In a base: add a view of type *Duplicate names* (or `type: btn-duplicate-names`
+  under `views:` in the .base file) to look only at the notes the base finds.
+- It never changes a note.
+
 ## Development
 
 ```
@@ -392,6 +408,7 @@ src/
     taskSweeper/       move completed tasks to a Done section
     floatingNote/      a note in a floating desktop window (from PopNote)
     emptyTrash/        empty Obsidian's .trash folder
+    duplicateNotes/    notes with the same or nearly the same name
   shared/editLog.ts    merging settings edits from several devices by edit time
   shared/syncSettle.ts waiting for Obsidian Sync to settle
   shared/deviceMemory.ts things kept on this device only (local storage)

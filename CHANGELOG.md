@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.0.42] - 2026-12-08
+
+### Added
+- Duplicate notes: "Show duplicate notes" opens a dashboard of notes, in any folder, whose names are the same apart from a number at the end ("Note to self 1", "Note to self 2"), case or punctuation, or nearly the same. Each shows its folder, last change and size, and opens on click; "Ignore" marks a group as not duplicates. A "Duplicate names" view type for Bases does the same for just the notes a base finds.
+
 ## [0.0.41] - 2026-12-04
 
 ### Added

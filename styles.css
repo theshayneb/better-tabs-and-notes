@@ -1367,3 +1367,69 @@
 	max-height: var(--btn-float-menu-height);
 	overflow-y: auto;
 }
+
+/* ===== Duplicate notes ===== */
+
+.btn-dup {
+	padding: var(--size-4-3) var(--size-4-4);
+	overflow-y: auto;
+}
+
+.btn-dup-summary,
+.btn-dup-empty {
+	margin-bottom: var(--size-4-3);
+	color: var(--text-muted);
+}
+
+.btn-dup-group {
+	margin-bottom: var(--size-4-3);
+	padding: var(--size-4-2) var(--size-4-3);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+}
+
+.btn-dup-header {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-2);
+	align-items: baseline;
+}
+
+.btn-dup-label {
+	font-weight: var(--font-semibold);
+}
+
+.btn-dup-reason {
+	flex: 1 1 auto;
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+}
+
+.btn-dup-notes {
+	margin: var(--size-4-1) 0 0;
+	padding-inline-start: var(--size-4-4);
+}
+
+.btn-dup-notes li {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-2-3) var(--size-4-2);
+	align-items: baseline;
+}
+
+.btn-dup-folder,
+.btn-dup-meta {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.btn-dup-meta {
+	margin-inline-start: auto;
+	color: var(--text-faint);
+}
+
+.btn-dup-ignored summary {
+	margin-bottom: var(--size-4-2);
+	color: var(--text-muted);
+	cursor: var(--cursor);
+}

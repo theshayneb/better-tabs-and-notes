@@ -34,6 +34,7 @@ export const ITEM_LISTS: Record<string, 'set' | 'items'> = {
 	'pinnedNotes.items': 'items',
 	'taskSweeper.includedFiles': 'set',
 	'taskSweeper.includedFolders': 'set',
+	'duplicateNotes.ignored': 'set',
 };
 
 const FIRST = '^';

@@ -93,6 +93,10 @@ const FEATURE_INFO: Record<FeatureId, { name: string; desc: string }> = {
 		name: 'Empty trash',
 		desc: 'Permanently delete everything in Obsidian\'s .trash folder, with the button below or the command "Empty the .trash folder". It always asks first.',
 	},
+	duplicateNotes: {
+		name: 'Duplicate notes',
+		desc: 'Find notes with the same name apart from a number at the end ("Note to self 1", "Note to self 2"), case or punctuation, or nearly the same name, in any folder. Run "Show duplicate notes", or add a "Duplicate names" view to a base to look only at the notes it finds.',
+	},
 };
 
 const COLOR_OPTIONS: Record<ColorChoice, string> = { default: 'Theme default', accent: 'Accent color', custom: 'Custom' };
@@ -173,6 +177,12 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 		this.section('taskSweeper', el => this.renderTaskSweeper(el));
 		this.section('floatingNote', el => this.renderFloatingNote(el));
 		this.section('emptyTrash', el => this.renderEmptyTrash(el));
+		this.section('duplicateNotes', el => {
+			const ignored = this.plugin.settings.duplicateNotes.ignored.length;
+			new Setting(el).setName('Duplicate notes dashboard')
+				.setDesc(ignored ? `${ignored} group${ignored === 1 ? '' : 's'} marked as not duplicates.` : 'Opens in a new tab.')
+				.addButton(b => b.setButtonText('Open').onClick(() => void this.plugin.features.duplicateNotes.openDashboard()));
+		});
 	}
 
 	/** The start page for this device only, overriding the synced "open on start" settings. */
