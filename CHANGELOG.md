@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.0.43] - 2026-12-08
+
+### Fixed
+- Duplicate notes: "Ignore" and "Show again" seemed to do nothing in a base's "Duplicate names" view (the choice was saved, but the view didn't redraw). Now the list updates straight away, and open base views also update when the ignored groups change elsewhere.
+
 ## [0.0.42] - 2026-12-08
 
 ### Added

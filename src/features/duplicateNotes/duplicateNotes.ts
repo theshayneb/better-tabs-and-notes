@@ -58,10 +58,14 @@ export class DuplicateNotesFeature extends Feature {
 		await workspace.revealLeaf(leaf);
 	}
 
+	/** "Duplicate names" views open in bases; they only redraw by themselves when the base's data changes. */
+	readonly basesViews = new Set<DuplicateNamesBasesView>();
+
 	private redrawViews(): void {
 		for (const leaf of this.app.workspace.getLeavesOfType(DUPLICATES_VIEW)) {
 			if (leaf.view instanceof DuplicateNotesView) leaf.view.render();
 		}
+		for (const view of this.basesViews) view.onDataUpdated();
 	}
 
 	async setIgnored(key: string, ignored: boolean): Promise<void> {
@@ -73,6 +77,8 @@ export class DuplicateNotesFeature extends Feature {
 
 	/** Draw the groups found among `files`, with links, folders, dates and Ignore buttons. */
 	renderGroups(el: HTMLElement, files: TFile[], intro: string): void {
+		// Ignore and Show again redraw this list straight away, wherever it is (a base, the dashboard).
+		const redraw = () => this.renderGroups(el, files, intro);
 		el.empty();
 		el.addClass('btn-dup');
 		if (!this.isLoaded) {
@@ -89,22 +95,30 @@ export class DuplicateNotesFeature extends Feature {
 			cls: 'btn-dup-summary',
 			text: `${intro} ${shown.length ? `${shown.length} group${shown.length === 1 ? '' : 's'} of notes with the same or nearly the same name.` : 'No duplicate names found.'}`,
 		});
-		for (const group of shown) this.renderGroup(el, group, false);
+		for (const group of shown) this.renderGroup(el, group, false, redraw);
 		if (hidden.length) {
 			const details = el.createEl('details', { cls: 'btn-dup-ignored' });
 			details.createEl('summary', { text: `${hidden.length} ignored group${hidden.length === 1 ? '' : 's'}` });
-			for (const group of hidden) this.renderGroup(details, group, true);
+			for (const group of hidden) this.renderGroup(details, group, true, redraw);
 		}
 	}
 
-	private renderGroup(parent: HTMLElement, group: DuplicateGroup, ignored: boolean): void {
+	private renderGroup(parent: HTMLElement, group: DuplicateGroup, ignored: boolean, redraw: () => void): void {
 		const box = parent.createDiv({ cls: 'btn-dup-group' });
 		const header = box.createDiv({ cls: 'btn-dup-header' });
 		header.createSpan({ cls: 'btn-dup-label', text: group.label });
 		header.createSpan({ cls: 'btn-dup-reason', text: REASON_LABELS[group.reason] });
 		const button = header.createEl('button', { text: ignored ? 'Show again' : 'Ignore' });
 		button.setAttr('aria-label', ignored ? 'Show this group again' : 'Not duplicates: hide this group');
-		button.addEventListener('click', () => void this.setIgnored(group.key, !ignored));
+		button.addEventListener('click', evt => {
+			evt.preventDefault();
+			evt.stopPropagation();
+			button.disabled = true;
+			void this.setIgnored(group.key, !ignored).then(redraw, e => {
+				button.disabled = false;
+				console.error('Better Tabs and Notes: couldn\'t save the ignored group', e);
+			});
+		});
 		const list = box.createEl('ul', { cls: 'btn-dup-notes' });
 		for (const note of group.notes) {
 			const row = list.createEl('li');
@@ -163,9 +177,16 @@ class DuplicateNamesBasesView extends BasesView {
 
 	constructor(controller: QueryController, private pwEl: HTMLElement, private pwFeature: DuplicateNotesFeature) {
 		super(controller);
+		pwFeature.basesViews.add(this);
+	}
+
+	override onunload(): void {
+		this.pwFeature.basesViews.delete(this);
 	}
 
 	onDataUpdated(): void {
+		// Not drawn yet: the base hasn't given it data.
+		if (!this.data) return;
 		const files = this.data.data.map(entry => entry.file).filter((f): f is TFile => f instanceof TFile);
 		this.pwFeature.renderGroups(this.pwEl, files, `Among the ${files.length} notes in this base:`);
 	}

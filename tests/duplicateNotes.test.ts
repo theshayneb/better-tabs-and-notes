@@ -60,3 +60,18 @@ describe('duplicate notes: groups', () => {
 		expect(Date.now() - start).toBeLessThan(3000);
 	});
 });
+
+describe('duplicate notes: ignored groups', () => {
+	it('keep their keys (with / and |) through saving, loading and merging', async () => {
+		const { DEFAULT_SETTINGS, mergeSettings } = await import('../src/settings');
+		const { applyLog, diffSettings } = await import('../src/shared/editLog');
+		const before = mergeSettings(structuredClone(DEFAULT_SETTINGS));
+		const after = structuredClone(before);
+		after.duplicateNotes.ignored = ['Inbox/Note to Self 2.md|Notes/Note To Self 1.md'];
+		const log = diffSettings(before as never, after as never, 100);
+		// Another device's older copy without it: the edit log puts it back.
+		const loaded = mergeSettings(JSON.parse(JSON.stringify(before)));
+		applyLog(loaded as never, log);
+		expect(loaded.duplicateNotes.ignored).toEqual(['Inbox/Note to Self 2.md|Notes/Note To Self 1.md']);
+	});
+});
