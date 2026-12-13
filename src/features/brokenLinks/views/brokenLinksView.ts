@@ -2,8 +2,8 @@
 // by target, with the most similar existing notes and a Repair button.
 // Ported from Broken Link Repair by Strakes99 (MIT); see NOTICE.md.
 
-import { ItemView, SearchComponent, ToggleComponent, debounce, setIcon, type ViewStateResult, type WorkspaceLeaf } from 'obsidian';
-import { targetName } from '../links/parse';
+import { ItemView, Notice, SearchComponent, ToggleComponent, debounce, normalizePath, setIcon, type ViewStateResult, type WorkspaceLeaf } from 'obsidian';
+import { newNotePath, targetName } from '../links/parse';
 import type { BrokenTarget } from '../links/scan';
 import { normalizeName, rankCandidates, type NoteCandidate, type Suggestion } from '../links/similarity';
 import { listNoteCandidates, scanBrokenTargets } from '../links/vault';
@@ -189,6 +189,30 @@ export class BrokenLinksView extends ItemView {
 		];
 	}
 
+	/**
+	 * Create the missing note (empty), where clicking the link in Obsidian would: in the
+	 * folder for new notes, or the link's own folder if it has one. Then open it in a new tab.
+	 * The links to it then work, so it leaves the list.
+	 */
+	private async createNote(target: BrokenTarget): Promise<void> {
+		const { vault, fileManager, workspace } = this.app;
+		const parent = fileManager.getNewFileParent(target.sourcePaths[0] ?? '', `${targetName(target.name)}.md`);
+		const path = normalizePath(newNotePath(target.name, parent.path));
+		try {
+			let file = vault.getFileByPath(path);
+			if (!file) {
+				const folder = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
+				if (folder && !vault.getAbstractFileByPath(folder)) await vault.createFolder(folder);
+				file = await vault.create(path, '');
+				new Notice(`Created ${path}.`);
+			}
+			await workspace.getLeaf('tab').openFile(file);
+		} catch (error) {
+			console.error('Better Tabs and Notes: couldn\'t create the note', error);
+			new Notice(`Couldn't create ${path}. ${error instanceof Error ? error.message : ''}`);
+		}
+	}
+
 	private renderTarget(target: BrokenTarget): void {
 		const item = this.listEl.createDiv('tree-item');
 		const self = item.createDiv('tree-item-self is-clickable mod-collapsible');
@@ -210,6 +234,7 @@ export class BrokenLinksView extends ItemView {
 				run();
 			});
 		};
+		button('Create', `Create the note "${target.name}" and open it`, () => void this.createNote(target));
 		if (likely) {
 			button('Ignore note', `${target.name} is not a mistake: never show it as one`, () => void this.host.ignoreTarget(target.key).then(() => this.renderList()));
 			button('Ignore suggestion', `Stop suggesting ${likely.candidate.name} for ${target.name}`, () => void this.host.ignoreSuggestion(target.key, likely.candidate.path).then(() => this.renderList()));

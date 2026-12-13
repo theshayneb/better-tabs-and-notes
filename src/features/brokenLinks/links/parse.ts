@@ -62,3 +62,15 @@ export function targetName(path: string): string {
 export function targetKey(path: string): string {
 	return stripMdExtension(path).replace(/\\/g, '/').replace(/^\/+/, '').trim().toLowerCase();
 }
+
+/**
+ * Where to create the note a broken link points to: at the link's own path if it has folders
+ * (`Projects/Texas` → `Projects/Texas.md`), otherwise in `defaultFolder` (Obsidian's folder for
+ * new notes; empty or "/" for the vault root).
+ */
+export function newNotePath(target: string, defaultFolder: string): string {
+	const name = stripMdExtension(target.replace(/\\/g, '/').replace(/^\/+/, '').trim());
+	if (name.includes('/')) return `${name}.md`;
+	const folder = defaultFolder.replace(/^\/+|\/+$/g, '');
+	return folder ? `${folder}/${name}.md` : `${name}.md`;
+}

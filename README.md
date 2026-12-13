@@ -365,6 +365,8 @@ now and then:
   created yet), keeping each link's style, section and text. Optionally keep
   the old name as the link text, or add it as an alias. A link is only changed
   if it still reads as it did when listed.
+- *Create* makes the missing note (empty) where clicking the link would, in
+  the folder for new notes or the link's own folder, and opens it.
 - *Ignore note* and *Ignore suggestion* hide what isn't a mistake; *Ignored*
   brings them back. The ignored lists sync between devices.
 - *Aliases* panel (right sidebar): the active note's aliases, from its property

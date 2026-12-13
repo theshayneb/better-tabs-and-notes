@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { cleanList, pairKey, renamedPairs, splitPair } from "../src/features/brokenLinks/ignored";
 import { noteNameFromPath, snippetAround } from "../src/features/brokenLinks/links/snippet";
+import { newNotePath } from "../src/features/brokenLinks/links/parse";
 
 test("snippetAround devuelve la línea del enlace con el enlace aparte", () => {
   const text = "Primera línea.\nVi a [[Axel]] en la plaza.\nÚltima.";
@@ -44,4 +45,13 @@ test("cleanList drops unexpected data and repeats", () => {
   assert.deepEqual(cleanList(undefined), []);
   assert.deepEqual(cleanList({ a: 1 }), []);
   assert.deepEqual(cleanList(["atraxia", 3, "", "atraxia", "zed"]), ["atraxia", "zed"]);
+});
+
+test("Create puts the note in the folder for new notes, or in the link's own folder", () => {
+  assert.equal(newNotePath("Texas", "Inbox"), "Inbox/Texas.md");
+  assert.equal(newNotePath("Texas", "/"), "Texas.md");
+  assert.equal(newNotePath("Texas", ""), "Texas.md");
+  assert.equal(newNotePath("The Warriors, pt. 2 (2027-06-03)", "Inbox/"), "Inbox/The Warriors, pt. 2 (2027-06-03).md");
+  assert.equal(newNotePath("Projects/Texas", "Inbox"), "Projects/Texas.md");
+  assert.equal(newNotePath("/Projects/Texas.md", "Inbox"), "Projects/Texas.md");
 });

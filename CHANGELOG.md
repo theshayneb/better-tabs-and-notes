@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.0.46] - 2026-12-13
+
+### Added
+- Broken links: a "Create" button, first in each row, makes the missing note (empty) and opens it in a new tab. Like clicking the broken link, it goes in Obsidian's folder for new notes, or in the link's own folder if it has one (`[[Projects/Texas]]`). The links to it then work, so it leaves the list.
+
 ## [0.0.45] - 2026-12-13
 
 ### Fixed
