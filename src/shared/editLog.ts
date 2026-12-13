@@ -35,6 +35,8 @@ export const ITEM_LISTS: Record<string, 'set' | 'items'> = {
 	'taskSweeper.includedFiles': 'set',
 	'taskSweeper.includedFolders': 'set',
 	'duplicateNotes.ignored': 'set',
+	'brokenLinks.ignoredTargets': 'set',
+	'brokenLinks.ignoredSuggestions': 'set',
 };
 
 const FIRST = '^';

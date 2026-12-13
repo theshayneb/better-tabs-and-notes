@@ -22,6 +22,8 @@ const LEGACY_IDS = {
 	ribbonDivider: 'ribbon-divider',
 	taskSweeper: 'task-sweeper',
 	popNote: 'popnote',
+	clickEdit: 'clickedit',
+	brokenLinkRepair: 'broken-link-repair',
 } as const;
 
 /** Plugin id and display name of each original plugin. */
@@ -45,6 +47,8 @@ export const LEGACY_PLUGINS: [string, string][] = [
 	[LEGACY_IDS.ribbonDivider, 'Ribbon Divider'],
 	[LEGACY_IDS.taskSweeper, 'Task Sweeper'],
 	[LEGACY_IDS.popNote, 'PopNote'],
+	[LEGACY_IDS.clickEdit, 'ClickEdit'],
+	[LEGACY_IDS.brokenLinkRepair, 'Broken Link Repair'],
 ];
 
 type Json = Record<string, unknown>;

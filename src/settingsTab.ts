@@ -97,6 +97,14 @@ const FEATURE_INFO: Record<FeatureId, { name: string; desc: string }> = {
 		name: 'Duplicate notes',
 		desc: 'Find notes with the same name apart from a number at the end ("Note to self 1", "Note to self 2"), case or punctuation, or nearly the same name, in any folder. Run "Show duplicate notes", or add a "Duplicate names" view to a base to look only at the notes it finds.',
 	},
+	clickEdit: {
+		name: 'Click to edit',
+		desc: 'Double-click a note in reading view to edit it, with the cursor near where you clicked, and press Escape to go back to reading view.',
+	},
+	brokenLinks: {
+		name: 'Broken links',
+		desc: 'Find links to notes that don\'t exist and point all of them to the right note in one step, and see every alias a note is linked with. Use the ribbon button or "Open broken links".',
+	},
 };
 
 const COLOR_OPTIONS: Record<ColorChoice, string> = { default: 'Theme default', accent: 'Accent color', custom: 'Custom' };
@@ -176,6 +184,15 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 		this.section('pinnedNotes', el => this.renderPinnedNotes(el));
 		this.section('taskSweeper', el => this.renderTaskSweeper(el));
 		this.section('floatingNote', el => this.renderFloatingNote(el));
+		this.section('clickEdit', el => this.renderClickEdit(el));
+		this.section('brokenLinks', el => {
+			const s = this.plugin.settings.brokenLinks;
+			new Setting(el).setName('Show the aliases panel')
+				.setDesc('A panel in the right sidebar with the active note\'s aliases: the ones in its aliases property and the ones used in links to it.')
+				.addToggle(t => t.setValue(s.showAliasesPanel).onChange(v => { s.showAliasesPanel = v; void this.save('brokenLinks'); }));
+			const ignored = s.ignoredTargets.length + s.ignoredSuggestions.length;
+			if (ignored) el.createDiv({ cls: 'setting-item-description btn-settings-note', text: `${ignored} ignored in the broken links view (restore them with its "Ignored" button).` });
+		});
 		this.section('emptyTrash', el => this.renderEmptyTrash(el));
 		this.section('duplicateNotes', el => {
 			const ignored = this.plugin.settings.duplicateNotes.ignored.length;
@@ -806,6 +823,21 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 				await feature.importOriginalPlugins();
 				this.redraw();
 			}));
+	}
+
+	private renderClickEdit(el: HTMLElement): void {
+		const s = this.plugin.settings.clickEdit;
+		const save = () => void this.save('clickEdit');
+		const toggle = (name: string, desc: string, key: 'doubleClickToEdit' | 'tripleClickToSource' | 'escapeToReading' | 'ignoreCodeBlocks' | 'ignoreInteractiveElements') =>
+			new Setting(el).setName(name).setDesc(desc).addToggle(t => t.setValue(s[key]).onChange(v => { s[key] = v; save(); }));
+		toggle('Double-click to edit', 'Double-click a note in reading view to edit it. Double-clicking a link or a checkbox still does what it always did.', 'doubleClickToEdit');
+		new Setting(el).setName('Edit in')
+			.addDropdown(d => d.addOptions({ live: 'Live preview', source: 'Source mode' }).setValue(s.editMode)
+				.onChange(v => { s.editMode = v === 'source' ? 'source' : 'live'; save(); }));
+		toggle('Triple-click for source mode', 'Triple-click a note in reading view to go straight to source mode.', 'tripleClickToSource');
+		toggle('Escape to reading view', 'Press Escape while editing to go back to reading view (not while a suggestion list is open, or with Vim key bindings).', 'escapeToReading');
+		toggle('Ignore code', 'Double-clicking inline code or a code block doesn\'t start editing (so you can select a word in it).', 'ignoreCodeBlocks');
+		toggle('Ignore buttons and other controls', 'Double-clicking buttons, fields, fold arrows and similar controls doesn\'t start editing.', 'ignoreInteractiveElements');
 	}
 
 	private renderEmptyTrash(el: HTMLElement): void {

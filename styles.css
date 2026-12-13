@@ -1433,3 +1433,214 @@
 	color: var(--text-muted);
 	cursor: var(--cursor);
 }
+
+/* ===== Broken links (from Broken Link Repair) ===== */
+
+/* Estilos fuente de Broken Link Repair. El styles.css de la raíz se genera con el build. */
+/* Las listas usan las clases de árbol de Obsidian (tree-item…); aquí solo va la maqueta propia. */
+
+.btn-blr-view {
+	max-width: var(--file-line-width);
+	margin: 0 auto;
+}
+
+.btn-blr-header {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+	margin-bottom: var(--size-4-3);
+}
+
+.btn-blr-summary {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.btn-blr-filter {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	width: fit-content;
+	font-size: var(--font-ui-small);
+	cursor: pointer;
+}
+
+/* Nota existente a la que probablemente se quería enlazar. */
+.btn-blr-likely {
+	color: var(--text-faint);
+}
+
+.btn-blr-row-button {
+	height: auto;
+	padding: var(--size-2-1) var(--size-4-2);
+	margin-inline-start: var(--size-4-2);
+	font-size: var(--font-ui-smaller);
+}
+
+.btn-blr-section-title {
+	margin-bottom: var(--size-4-1);
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+
+.btn-blr-muted {
+	color: var(--text-muted);
+}
+
+.btn-blr-choices {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-2-1);
+	margin-bottom: var(--size-4-3);
+}
+
+.btn-blr-choice {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--size-4-3);
+	padding: var(--size-4-1) var(--size-4-2);
+	border-radius: var(--radius-s);
+	cursor: pointer;
+}
+
+.btn-blr-choice:hover {
+	background-color: var(--background-modifier-hover);
+}
+
+.btn-blr-choice-extra {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+/* Elegida: texto sobre el color de acento, nunca acento sobre acento. */
+.btn-blr-choice.is-selected {
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.btn-blr-choice.is-selected .btn-blr-choice-extra {
+	color: var(--text-on-accent);
+}
+
+.btn-blr-changes {
+	margin: var(--size-4-3) 0;
+	font-size: var(--font-ui-small);
+}
+
+.btn-blr-changes summary {
+	color: var(--text-muted);
+	cursor: pointer;
+}
+
+.btn-blr-change {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--size-4-3);
+	padding: var(--size-2-1) var(--size-4-2);
+}
+
+/* Vista previa de las apariciones, con las clases de los resultados de búsqueda de Obsidian. */
+.btn-blr-list .search-result-file-match {
+	white-space: pre-wrap;
+}
+
+.btn-blr-options {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--size-4-3);
+}
+
+.btn-blr-options .btn-blr-row-button {
+	margin-inline-start: 0;
+}
+
+/* Fila del buscador de notas: nombre a la izquierda, detalle a la derecha. */
+.btn-blr-pick {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--size-4-3);
+}
+
+.btn-blr-filters {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-4-2) var(--size-4-4);
+}
+
+/* Panel "Aliases". */
+.btn-blr-aliases-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--size-4-2);
+	margin-bottom: var(--size-4-2);
+}
+
+.btn-blr-aliases-title {
+	font-weight: var(--font-semibold);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Alias que ya está en la propiedad: resaltado frente a los que solo se usan en enlaces. */
+.btn-blr-alias.is-property .tree-item-inner {
+	color: var(--text-normal);
+	font-weight: var(--font-medium);
+}
+
+.btn-blr-alias:not(.is-property) .tree-item-inner {
+	color: var(--text-muted);
+}
+
+.btn-blr-alias-mark {
+	color: var(--text-accent);
+}
+
+.btn-blr-alias-variant .tree-item-inner {
+	color: var(--text-faint);
+}
+
+/* Icono a la izquierda de cada alias: marca de "en la propiedad" o botón de añadir. */
+.btn-blr-alias-icon {
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	width: var(--size-4-6);
+	height: var(--size-4-6);
+	padding: 0;
+	margin-inline-end: var(--size-4-1);
+}
+
+.btn-blr-alias-icon .svg-icon {
+	width: var(--icon-s);
+	height: var(--icon-s);
+}
+
+.btn-blr-aliases-actions {
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	gap: var(--size-4-1);
+}
+
+.btn-blr-aliases-actions .btn-blr-row-button {
+	margin-inline-start: 0;
+}
+
+/* Vista "All aliases": el nombre de la nota abre la nota; el resto de la fila la pliega. */
+.btn-blr-note-name {
+	font-weight: var(--font-semibold);
+}
+
+.btn-blr-note-name:hover {
+	color: var(--text-accent);
+	text-decoration: underline;
+}
+
+/* Tipo de enlace de una fuente extra (hechizo, criatura…), delante del nombre. */

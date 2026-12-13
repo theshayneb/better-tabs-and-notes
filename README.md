@@ -1,6 +1,6 @@
 # Better Tabs and Notes
 
-One Obsidian plugin that replaces nineteen:
+One Obsidian plugin that replaces twenty-one:
 
 | Feature | Replaces |
 | --- | --- |
@@ -20,6 +20,8 @@ One Obsidian plugin that replaces nineteen:
 | **Property templates**: properties by folder or tag, inserted and ordered with a click, and values to pick from | Part of [Fileclass](https://github.com/mdelobelle/fileclass) (new code) |
 | **Task sweeper**: completed tasks move to a dated Done section at the bottom of the note | [Task Sweeper](https://github.com/BryanHogan/task-sweeper) |
 | **Floating note**: a note in a small window over any app, shown and hidden with Alt+P from anywhere (desktop) | [PopNote](https://github.com/iijarrett/popnote) |
+| **Click to edit**: double-click a note in reading view to edit it, Escape to go back | [ClickEdit](https://github.com/pauldenni/clickedit) |
+| **Broken links**: point every link to a missing note at the right one in one step, and see every alias a note is linked with | [Broken Link Repair](https://github.com/Strakes99/broken-link-repair) |
 | **Empty trash**: permanently delete everything in Obsidian's `.trash` folder, after asking | Part of [Trash Explorer](https://github.com/proog/obsidian-trash-explorer) |
 | **Duplicate notes**: a dashboard, and a view for Bases, of notes with the same or nearly the same name | (new) |
 | **Pinned notes**: notes pinned to the ribbon, with dividers between icons, or to one menu button | [Pinned Notes Menu](https://github.com/theshayneb/pinned-notes-menu), which combined [Pinned Notes](https://github.com/vasilcoin002/pinned-notes-plugin-obsidian) and [Ribbon Divider](https://github.com/andrewmcgivery/obsidian-ribbon-divider) |
@@ -342,6 +344,33 @@ now and then:
 - It uses parts of Electron that Obsidian doesn't document. If one is missing,
   just that part turns off, with a notice.
 
+### Click to edit
+
+- Double-click a note in reading view to edit it (live preview, or source mode
+  if you choose), with the cursor as near as it can to where you clicked.
+  Triple-click for source mode (optional). Escape goes back to reading view,
+  except while a suggestion list is open or with Vim key bindings.
+- Double-clicking a link or a checkbox still does what it always did; code
+  and buttons can be left alone too.
+- Command: *Toggle reading view and editing* (the edit mode switch already
+  has commands for each mode).
+
+### Broken links
+
+- *Open broken links* (or the ribbon button) lists every link to a note that
+  doesn't exist, grouped by the name it points to, with the most similar
+  existing note. *Likely mistakes only* hides the ones that look like notes
+  you haven't written yet.
+- *Repair* points every link to that name at the note you choose (or one not
+  created yet), keeping each link's style, section and text. Optionally keep
+  the old name as the link text, or add it as an alias. A link is only changed
+  if it still reads as it did when listed.
+- *Ignore note* and *Ignore suggestion* hide what isn't a mistake; *Ignored*
+  brings them back. The ignored lists sync between devices.
+- *Aliases* panel (right sidebar): the active note's aliases, from its property
+  and from the texts used in links to it; add missing ones, and fix links that
+  write an alias with other capitals. *Open all aliases* lists every note.
+
 ### Empty trash
 
 - *Empty the .trash folder* (command) or the *Empty trash* button in the
@@ -408,6 +437,8 @@ src/
     taskSweeper/       move completed tasks to a Done section
     floatingNote/      a note in a floating desktop window (from PopNote)
     emptyTrash/        empty Obsidian's .trash folder
+    clickEdit/         double-click to edit, Escape to read (from ClickEdit)
+    brokenLinks/       repair broken links, aliases panel (from Broken Link Repair)
     duplicateNotes/    notes with the same or nearly the same name
   shared/editLog.ts    merging settings edits from several devices by edit time
   shared/syncSettle.ts waiting for Obsidian Sync to settle

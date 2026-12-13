@@ -1,11 +1,12 @@
 // All settings live in the plugin's data.json. Each feature owns one section.
 
 import { DEFAULT_LINK_ICON_RULES, type LinkIconRule } from './features/linkIcons/linkIconRules';
+import { cleanList } from './features/brokenLinks/ignored';
 import { parsePathList, type SweepScope } from './features/taskSweeper/sweepLogic';
 import { DEFAULT_MENU_ICON, cleanItems, type PinnedItem } from './features/pinnedNotes/pinnedNotesLogic';
 import { moveChoicesIntoRules, type PropertyChoices, type TemplateRule } from './features/propertyTemplates/templateLogic';
 
-export const FEATURE_IDS = ['homeTab', 'tabs', 'editMode', 'dailyNote', 'pinnedIcons', 'scrollButtons', 'frontmatterCleaner', 'bulkProperties', 'tagRename', 'frontmatterLinks', 'nestedProperties', 'hideCommands', 'linkIcons', 'propertyTemplates', 'pinnedNotes', 'taskSweeper', 'floatingNote', 'emptyTrash', 'duplicateNotes'] as const;
+export const FEATURE_IDS = ['homeTab', 'tabs', 'editMode', 'dailyNote', 'pinnedIcons', 'scrollButtons', 'frontmatterCleaner', 'bulkProperties', 'tagRename', 'frontmatterLinks', 'nestedProperties', 'hideCommands', 'linkIcons', 'propertyTemplates', 'pinnedNotes', 'taskSweeper', 'floatingNote', 'emptyTrash', 'duplicateNotes', 'clickEdit', 'brokenLinks'] as const;
 export type FeatureId = typeof FEATURE_IDS[number];
 
 // ---------------------------------------------------------------------------
@@ -289,6 +290,31 @@ export interface DuplicateNotesSettings {
 }
 
 // ---------------------------------------------------------------------------
+// Click to edit (ClickEdit)
+
+export interface ClickEditSettings {
+	doubleClickToEdit: boolean;
+	tripleClickToSource: boolean;
+	escapeToReading: boolean;
+	/** What a double-click switches to. */
+	editMode: 'live' | 'source';
+	ignoreCodeBlocks: boolean;
+	ignoreInteractiveElements: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Broken links (Broken Link Repair)
+
+export interface BrokenLinksSettings {
+	/** Keep the aliases panel in the right sidebar. */
+	showAliasesPanel: boolean;
+	/** Broken targets (by key) never shown as likely mistakes. */
+	ignoredTargets: string[];
+	/** Suggestions not to make: "target key\nnote path" (see brokenLinks/ignored.ts). */
+	ignoredSuggestions: string[];
+}
+
+// ---------------------------------------------------------------------------
 
 export interface PluginSettings {
 	features: Record<FeatureId, boolean>;
@@ -307,6 +333,8 @@ export interface PluginSettings {
 	pinnedNotes: PinnedNotesSettings;
 	taskSweeper: TaskSweeperSettings;
 	duplicateNotes: DuplicateNotesSettings;
+	clickEdit: ClickEditSettings;
+	brokenLinks: BrokenLinksSettings;
 }
 
 export const DEFAULT_SETTINGS: PluginSettings = {
@@ -330,6 +358,8 @@ export const DEFAULT_SETTINGS: PluginSettings = {
 		floatingNote: true,
 		emptyTrash: true,
 		duplicateNotes: true,
+		clickEdit: true,
+		brokenLinks: true,
 	},
 	tabs: {
 		openInNewTab: true,
@@ -451,6 +481,19 @@ export const DEFAULT_SETTINGS: PluginSettings = {
 	duplicateNotes: {
 		ignored: [],
 	},
+	brokenLinks: {
+		showAliasesPanel: true,
+		ignoredTargets: [],
+		ignoredSuggestions: [],
+	},
+	clickEdit: {
+		doubleClickToEdit: true,
+		tripleClickToSource: false,
+		escapeToReading: true,
+		editMode: 'live',
+		ignoreCodeBlocks: true,
+		ignoreInteractiveElements: true,
+	},
 	taskSweeper: {
 		autoSweep: false,
 		scope: 'global',
@@ -460,7 +503,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
 };
 
 type Section = Exclude<keyof PluginSettings, 'features'>;
-const SECTIONS: Section[] = ['tabs', 'homeTab', 'editMode', 'dailyNote', 'pinnedIcons', 'scrollButtons', 'frontmatterCleaner', 'bulkProperties', 'nestedProperties', 'hideCommands', 'linkIcons', 'propertyTemplates', 'pinnedNotes', 'taskSweeper', 'duplicateNotes'];
+const SECTIONS: Section[] = ['tabs', 'homeTab', 'editMode', 'dailyNote', 'pinnedIcons', 'scrollButtons', 'frontmatterCleaner', 'bulkProperties', 'nestedProperties', 'hideCommands', 'linkIcons', 'propertyTemplates', 'pinnedNotes', 'taskSweeper', 'duplicateNotes', 'clickEdit', 'brokenLinks'];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -501,6 +544,8 @@ export function mergeSettings(stored: unknown): PluginSettings {
 		if (Array.isArray(t.rules) && Array.isArray(t.choices)) t.choices = moveChoicesIntoRules(t.rules, t.choices);
 	}
 	result.pinnedNotes.items = cleanItems(result.pinnedNotes.items);
+	result.brokenLinks.ignoredTargets = cleanList(result.brokenLinks.ignoredTargets);
+	result.brokenLinks.ignoredSuggestions = cleanList(result.brokenLinks.ignoredSuggestions);
 	const sweeper = result.taskSweeper;
 	if (sweeper.scope !== 'selective') sweeper.scope = 'global';
 	sweeper.includedFiles = parsePathList(sweeper.includedFiles);

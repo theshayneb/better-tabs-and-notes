@@ -5,6 +5,7 @@
 
 import { Keymap, Menu, Notice, Platform, TFile, normalizePath, type Command, type PaneType } from 'obsidian';
 import { Feature } from '../../feature';
+import { BROKEN_LINKS_RIBBON_TITLE } from '../brokenLinks/brokenLinks';
 import type { PinnedNotesSettings } from '../../settings';
 import { runsBackgroundTasks } from '../../shared/deviceMemory';
 import { PinnedNoteModal } from './pinnedNotesModals';
@@ -15,7 +16,7 @@ import {
 } from './pinnedNotesLogic';
 
 /** This plugin's other ribbon icons, whose titles pinned notes mustn't take (Obsidian identifies icons by title). */
-const OTHER_RIBBON_TITLES = [MENU_BUTTON_TITLE, "Open today's daily note (pinned)", 'Clean properties'];
+const OTHER_RIBBON_TITLES = [MENU_BUTTON_TITLE, "Open today's daily note (pinned)", 'Clean properties', BROKEN_LINKS_RIBBON_TITLE];
 
 /** Remembered on this device once Pinned Notes Menu's settings were brought over automatically. */
 const PNM_IMPORTED_KEY = 'better-tabs-and-notes:pinned-notes-menu-imported';

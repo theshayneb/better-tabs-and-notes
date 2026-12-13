@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.44] - 2026-12-13
+
+### Added
+- Click to edit, from ClickEdit by Paul Denni: double-click a note in reading view to edit it, with the cursor near where you clicked; optional triple-click for source mode; Escape goes back to reading view (not while a suggestion list is open, or with Vim key bindings). Links, checkboxes, code and buttons keep their own double-click.
+- Broken links, from Broken Link Repair by Strakes99: "Open broken links" lists links to notes that don't exist, with the most similar note, and "Repair" points them all at the note you choose, optionally keeping the old name as the text or adding it as an alias. An aliases panel shows the active note's aliases and the texts used in links to it, and "Open all aliases" lists every note's. Ignored suggestions sync between devices. Its API for other plugins' link types isn't included.
+- The settings warn while ClickEdit or Broken Link Repair is still turned on.
+
 ## [0.0.43] - 2026-12-08
 
 ### Fixed

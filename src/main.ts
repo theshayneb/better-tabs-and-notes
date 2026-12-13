@@ -29,6 +29,8 @@ import { TaskSweeperFeature } from './features/taskSweeper/taskSweeper';
 import { FloatingNoteFeature } from './features/floatingNote/floatingNote';
 import { EmptyTrashFeature } from './features/emptyTrash/emptyTrash';
 import { DuplicateNotesFeature } from './features/duplicateNotes/duplicateNotes';
+import { ClickEditFeature } from './features/clickEdit/clickEdit';
+import { BrokenLinksFeature } from './features/brokenLinks/brokenLinks';
 import { WorkspaceCompatibility } from './features/floatingNote/layoutGuard';
 
 const DEVICE_DISABLED_PREFIX = 'better-tabs-and-notes:disabled-on-device:';
@@ -64,6 +66,8 @@ export default class BetterTabsPlugin extends Plugin {
 		floatingNote: FloatingNoteFeature;
 		emptyTrash: EmptyTrashFeature;
 		duplicateNotes: DuplicateNotesFeature;
+		clickEdit: ClickEditFeature;
+		brokenLinks: BrokenLinksFeature;
 	};
 
 	/**
@@ -108,6 +112,8 @@ export default class BetterTabsPlugin extends Plugin {
 			floatingNote: new FloatingNoteFeature(this),
 			emptyTrash: new EmptyTrashFeature(this),
 			duplicateNotes: new DuplicateNotesFeature(this),
+			clickEdit: new ClickEditFeature(this),
+			brokenLinks: new BrokenLinksFeature(this),
 		};
 
 		// Register the settings tab first, so it's there even if a feature fails.
@@ -133,6 +139,8 @@ export default class BetterTabsPlugin extends Plugin {
 		this.features.linkIcons.registerPluginParts();
 		this.features.taskSweeper.registerPluginParts();
 		this.features.duplicateNotes.registerPluginParts();
+		this.features.clickEdit.registerPluginParts();
+		this.features.brokenLinks.registerPluginParts();
 
 		for (const feature of Object.values(this.features) as Feature[]) {
 			try {
