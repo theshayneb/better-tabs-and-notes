@@ -31,7 +31,7 @@ function setup(options: { vim?: boolean; popup?: boolean } = {}) {
 	const states: string[] = [];
 	const container = {
 		listen: (type: string, fn: (e: unknown) => void) => { listeners[type] = fn; },
-		ownerDocument: { querySelector: () => options.popup ? {} : null },
+		ownerDocument: { querySelector: () => options.popup ? { isConnected: true, offsetParent: {} } : null, body: null },
 	};
 	const view = Object.assign(Object.create(MarkdownView.prototype), { containerEl: container });
 	const leaf = {
@@ -48,7 +48,8 @@ function setup(options: { vim?: boolean; popup?: boolean } = {}) {
 	(feature as unknown as { attachToLeaves(): void }).attachToLeaves();
 	globalThis.window = { requestAnimationFrame: () => 0 } as never;
 	const click = (detail: number, target = element()) => listeners.click({ detail, target });
-	const key = (key: string) => listeners.keydown({ key, defaultPrevented: false, isComposing: false });
+	// Obsidian marks every Escape in the editor as handled (defaultPrevented), as here.
+	const key = (key: string) => listeners.keydown({ key, defaultPrevented: true, isComposing: false });
 	return { click, key, states, settings, setMode: (mode: string) => { state = { mode, source: false }; } };
 }
 const tick = () => new Promise(r => setTimeout(r, 0));
@@ -86,7 +87,7 @@ describe('click to edit', () => {
 		expect(t.states).toEqual([]);
 	});
 
-	it('Escape goes back to reading view, but not while a popup is open or with Vim keys', async () => {
+	it('Escape goes back to reading view even though Obsidian marked it as handled; not while a popup is open or with Vim keys', async () => {
 		for (const [options, expected] of [[{}, ['preview']], [{ popup: true }, []], [{ vim: true }, []]] as const) {
 			const t = setup(options);
 			t.setMode('source');

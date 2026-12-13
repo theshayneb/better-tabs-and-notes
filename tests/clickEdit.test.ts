@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clickedLines, findAnchorPosition, normalizeText } from '../src/features/clickEdit/clickLogic';
+import { POPUP_CLOSE_WINDOW_MS, clickedLines, escapeSwitchesToReading, findAnchorPosition, normalizeText } from '../src/features/clickEdit/clickLogic';
 
 const note = (text: string) => {
 	const lines = text.split('\n');
@@ -26,5 +26,21 @@ describe('click to edit: cursor placement', () => {
 		expect(clickedLines({ lineStart: 5, lineEnd: 7 }, '9')).toEqual({ line: 7, lastLine: 7 });
 		expect(clickedLines(null, '1')).toEqual({ line: null, lastLine: null });
 		expect(normalizeText('  a \n b ')).toBe('a b');
+	});
+});
+
+describe('click to edit: Escape', () => {
+	const state = { isComposing: false, vimMode: false, popupVisible: false, msSincePopupClosed: 60_000 };
+	it('switches to reading view normally', () => {
+		expect(escapeSwitchesToReading(state)).toBe(true);
+	});
+	it('not when it closes a suggestion list (open, or closed by this same key a moment ago)', () => {
+		expect(escapeSwitchesToReading({ ...state, popupVisible: true })).toBe(false);
+		expect(escapeSwitchesToReading({ ...state, msSincePopupClosed: 3 })).toBe(false);
+		expect(escapeSwitchesToReading({ ...state, msSincePopupClosed: POPUP_CLOSE_WINDOW_MS + 1 })).toBe(true);
+	});
+	it('not with Vim keys or while composing text', () => {
+		expect(escapeSwitchesToReading({ ...state, vimMode: true })).toBe(false);
+		expect(escapeSwitchesToReading({ ...state, isComposing: true })).toBe(false);
 	});
 });

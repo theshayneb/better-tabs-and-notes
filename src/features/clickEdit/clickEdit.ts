@@ -6,7 +6,7 @@
 import { MarkdownView, type Command, type MarkdownPostProcessorContext, type WorkspaceLeaf } from 'obsidian';
 import { Feature } from '../../feature';
 import type { ClickEditSettings } from '../../settings';
-import { clickedLines, findAnchorPosition, normalizeText, type TextAnchor } from './clickLogic';
+import { clickedLines, escapeSwitchesToReading, findAnchorPosition, normalizeText, type TextAnchor } from './clickLogic';
 
 export class ClickEditFeature extends Feature {
 	readonly id = 'clickEdit';
@@ -14,6 +14,9 @@ export class ClickEditFeature extends Feature {
 
 	/** Note containers that have the listeners, while the feature is on. */
 	private attached = new WeakSet<HTMLElement>();
+	/** When a suggestion list last closed, per window (the main one and pop-outs). */
+	private popupClosedAt = new WeakMap<Document, number>();
+	private watchedDocuments = new WeakSet<Document>();
 	/**
 	 * The render context of each reading view block, so a click can be traced back
 	 * to its line in the note. Filled by a post processor the plugin registers.
@@ -33,6 +36,7 @@ export class ClickEditFeature extends Feature {
 
 	override onload(): void {
 		this.attached = new WeakSet();
+		this.watchedDocuments = new WeakSet();
 		this.registerEvent(this.app.workspace.on('layout-change', () => this.attachToLeaves()));
 		this.registerEvent(this.app.workspace.on('active-leaf-change', () => this.attachToLeaves()));
 		this.app.workspace.onLayoutReady(() => {
@@ -64,6 +68,7 @@ export class ClickEditFeature extends Feature {
 			const container = leaf.view.containerEl;
 			if (this.attached.has(container)) return;
 			this.attached.add(container);
+			this.watchPopups(container.ownerDocument);
 
 			// A double-click counts only if its first click was in reading view.
 			let startedInReading = false;
@@ -81,14 +86,29 @@ export class ClickEditFeature extends Feature {
 		});
 	}
 
-	/**
-	 * Escape also closes suggestion popups and leaves Vim's insert mode: then it
-	 * doesn't switch to reading view.
-	 */
+	/** Escape also closes suggestion lists and leaves Vim's insert mode: then it doesn't switch to reading view. */
 	private escapeHasAnotherJob(event: KeyboardEvent, container: HTMLElement): boolean {
-		if (event.defaultPrevented || event.isComposing) return true;
-		if (this.app.vault.getConfig('vimMode') === true) return true;
-		return container.ownerDocument.querySelector('.suggestion-container') !== null;
+		const doc = container.ownerDocument;
+		const popup = doc.querySelector<HTMLElement>('.suggestion-container');
+		return !escapeSwitchesToReading({
+			isComposing: event.isComposing,
+			vimMode: this.app.vault.getConfig('vimMode') === true,
+			popupVisible: !!popup && popup.isConnected && popup.offsetParent !== null,
+			msSincePopupClosed: Date.now() - (this.popupClosedAt.get(doc) ?? 0),
+		});
+	}
+
+	/** Note when a suggestion list closes: by the time Escape reaches the note, Obsidian has closed it already. */
+	private watchPopups(doc: Document): void {
+		if (this.watchedDocuments.has(doc) || typeof MutationObserver !== 'function' || !doc.body) return;
+		this.watchedDocuments.add(doc);
+		const isPopup = (node: Node) => node instanceof HTMLElement
+			&& (node.classList.contains('suggestion-container') || node.querySelector('.suggestion-container') !== null);
+		const observer = new MutationObserver(records => {
+			if (records.some(record => Array.from(record.removedNodes).some(isPopup))) this.popupClosedAt.set(doc, Date.now());
+		});
+		observer.observe(doc.body, { childList: true, subtree: true });
+		this.register(() => observer.disconnect());
 	}
 
 	private isReading(leaf: WorkspaceLeaf): boolean {

@@ -71,3 +71,17 @@ export function clickedLines(section: { lineStart: number; lineEnd: number } | n
 	const line = section.lineStart + (Number.isFinite(offset) ? offset : 0);
 	return { line: Math.min(line, section.lineEnd), lastLine: section.lineEnd };
 }
+
+/** An Escape this soon after a suggestion list closed was the Escape that closed it. */
+export const POPUP_CLOSE_WINDOW_MS = 100;
+
+/**
+ * Whether Escape should switch to reading view. Not while typing with an input method, with
+ * Vim key bindings (Escape leaves insert mode), or when it closes a suggestion list: Obsidian
+ * closes the list before this sees the key, so a list closed a moment ago counts too.
+ * (Obsidian marks every Escape in the editor as handled, so that can't be used.)
+ */
+export function escapeSwitchesToReading(state: { isComposing: boolean; vimMode: boolean; popupVisible: boolean; msSincePopupClosed: number }): boolean {
+	if (state.isComposing || state.vimMode || state.popupVisible) return false;
+	return state.msSincePopupClosed > POPUP_CLOSE_WINDOW_MS;
+}

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.0.45] - 2026-12-13
+
+### Fixed
+- Click to edit: Escape didn't go back to reading view. Obsidian marks every Escape in the editor as handled, and that was taken to mean Escape had done something else. Now it only stays in editing when the Escape closes a suggestion list, while typing with an input method, or with Vim key bindings.
+
 ## [0.0.44] - 2026-12-13
 
 ### Added
