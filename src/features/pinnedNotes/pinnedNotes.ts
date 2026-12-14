@@ -5,7 +5,7 @@
 
 import { Keymap, Menu, Notice, Platform, TFile, normalizePath, type Command, type PaneType } from 'obsidian';
 import { Feature } from '../../feature';
-import { BROKEN_LINKS_RIBBON_TITLE } from '../brokenLinks/brokenLinks';
+import { BROKEN_LINKS_RIBBON_TITLE } from '../brokenLinks/ribbonTitle';
 import type { PinnedNotesSettings } from '../../settings';
 import { runsBackgroundTasks } from '../../shared/deviceMemory';
 import { PinnedNoteModal } from './pinnedNotesModals';

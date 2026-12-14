@@ -32,6 +32,7 @@ import { DuplicateNotesFeature } from './features/duplicateNotes/duplicateNotes'
 import { ClickEditFeature } from './features/clickEdit/clickEdit';
 import { BrokenLinksFeature } from './features/brokenLinks/brokenLinks';
 import { WorkspaceCompatibility } from './features/floatingNote/layoutGuard';
+import { HOME_VIEW_TYPE } from './features/homeTab/constants';
 
 const DEVICE_DISABLED_PREFIX = 'better-tabs-and-notes:disabled-on-device:';
 const DEVICE_TABS_KEY = 'better-tabs-and-notes:device-tab-settings';
@@ -152,7 +153,7 @@ export default class BetterTabsPlugin extends Plugin {
 
 		this.syncFeatures();
 		this.app.workspace.onLayoutReady(() => {
-			void this.openDeviceStartPage();
+			void this.openStartPage();
 			void this.repairSyncedSettings();
 		});
 	}
@@ -308,54 +309,72 @@ export default class BetterTabsPlugin extends Plugin {
 		this.app.saveLocalStorage(DEVICE_STARTUP_KEY, Object.keys(clean).length ? clean : null);
 	}
 
-	/** Open the start page chosen for this device, if any. */
-	private async openDeviceStartPage(): Promise<void> {
-		const startup = this.getDeviceStartup();
-		const { workspace } = this.app;
+	/**
+	 * Open the start page: this device's own choice, else the synced "open on start" settings.
+	 * One step after the other: run at the same time, they took the same empty tab from each other
+	 * (the home tab replacing it while the start page opened in it), so the start page could lose.
+	 */
+	private async openStartPage(): Promise<void> {
+		const { homeTab, dailyNote } = this.features;
 		try {
-			switch (startup.page) {
-				case undefined:
-				case 'nothing':
-					return;
-				case 'home':
-					if (!this.features.homeTab.isLoaded) {
-						new Notice('The start page is set to the home tab, but the home tab feature is off.');
-						return;
-					}
-					await this.features.homeTab.showOnStart(!!startup.closeOthers);
-					return;
-				case 'daily':
-					if (!this.features.dailyNote.isLoaded) {
-						new Notice('The start page is set to the daily note, but the pinned daily note feature is off.');
-						return;
-					}
-					await this.features.dailyNote.openToday();
-					// The daily note's tab is pinned, so it stays.
-					if (startup.closeOthers) closeOtherTabs(this.app, null);
-					return;
-				case 'note': {
-					const file = startup.notePath ? this.app.vault.getFileByPath(startup.notePath) : null;
-					if (!file) {
-						new Notice(`Couldn't find the start page "${startup.notePath ?? ''}".`);
-						return;
-					}
-					let leaf: WorkspaceLeaf | null = null;
-					workspace.iterateRootLeaves(l => {
-						if (!leaf && l.view instanceof MarkdownView && l.view.file?.path === file.path) leaf = l;
-					});
-					if (!leaf) {
-						const recent = workspace.getMostRecentLeaf();
-						leaf = recent?.view.getViewType() === 'empty' ? recent : workspace.getLeaf('tab');
-						await leaf.openFile(file);
-					}
-					await workspace.revealLeaf(leaf);
-					workspace.setActiveLeaf(leaf, { focus: true });
-					if (startup.closeOthers) closeOtherTabs(this.app, leaf);
-					return;
-				}
+			if (homeTab.isLoaded) await homeTab.replaceEmptyTabAtStart();
+			const startup = this.getDeviceStartup();
+			if (startup.page) {
+				await this.openDeviceStartPage(startup);
+				return;
 			}
+			if (homeTab.isLoaded && homeTab.settings.openOnStart) await homeTab.showOnStart(homeTab.settings.closePreviousSessionTabs);
+			if (dailyNote.isLoaded && dailyNote.settings.openOnStart) await dailyNote.openToday();
 		} catch (e) {
 			reportError('couldn\'t open the start page', e);
+		}
+	}
+
+	/** Open the start page chosen for this device. */
+	private async openDeviceStartPage(startup: DeviceStartupSettings): Promise<void> {
+		const { workspace } = this.app;
+		switch (startup.page) {
+			case undefined:
+			case 'nothing':
+				return;
+			case 'home':
+				if (!this.features.homeTab.isLoaded) {
+					new Notice('The start page is set to the home tab, but the home tab feature is off.');
+					return;
+				}
+				await this.features.homeTab.showOnStart(!!startup.closeOthers);
+				return;
+			case 'daily':
+				if (!this.features.dailyNote.isLoaded) {
+					new Notice('The start page is set to the daily note, but the pinned daily note feature is off.');
+					return;
+				}
+				await this.features.dailyNote.openToday();
+				// The daily note's tab is pinned, so it stays.
+				if (startup.closeOthers) closeOtherTabs(this.app, null);
+				return;
+			case 'note': {
+				const file = startup.notePath ? this.app.vault.getFileByPath(startup.notePath) : null;
+				if (!file) {
+					new Notice(`Couldn't find the start page "${startup.notePath ?? ''}".`);
+					return;
+				}
+				let leaf: WorkspaceLeaf | null = null;
+				workspace.iterateRootLeaves(l => {
+					if (!leaf && l.view instanceof MarkdownView && l.view.file?.path === file.path) leaf = l;
+				});
+				if (!leaf) {
+					// The tab in front if it's empty, or the home tab that replaced the empty tab.
+					const recent = workspace.getMostRecentLeaf();
+					const type = recent?.view.getViewType();
+					leaf = recent && (type === 'empty' || type === HOME_VIEW_TYPE) ? recent : workspace.getLeaf('tab');
+					await leaf.openFile(file);
+				}
+				await workspace.revealLeaf(leaf);
+				workspace.setActiveLeaf(leaf, { focus: true });
+				if (startup.closeOthers) closeOtherTabs(this.app, leaf);
+				return;
+			}
 		}
 	}
 

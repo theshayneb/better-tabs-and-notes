@@ -27,6 +27,11 @@ export class PinnedDailyNoteFeature extends Feature {
 	private opening: Promise<void> | null = null;
 	/** Today's note was asked for by hand (ribbon, command, button) while a wait was in progress. */
 	private byHand = false;
+	/**
+	 * Today's note was asked to be shown (start page, ribbon, command), not just kept up to date.
+	 * Shared by overlapping calls, so a roll-over already in progress still brings the tab forward.
+	 */
+	private wantFocus = false;
 	/** "Create now" was clicked: stop waiting for Sync. */
 	private createNow = false;
 	/** The waiting / "create today's note" message, in the pinned tab or as a notice. */
@@ -50,12 +55,11 @@ export class PinnedDailyNoteFeature extends Feature {
 		this.registerEvent(this.app.vault.on('create', file => {
 			if (this.prompt && file.path === this.prompt.path && !this.opening) void this.openToday(false);
 		}));
+		// Opening it as the start page is done by the plugin: see openStartPage in main.ts.
 		this.app.workspace.onLayoutReady(() => {
-			// A start page chosen for this device replaces the synced setting.
-			if (this.settings.openOnStart && !this.plugin.getDeviceStartup().page) void this.openToday();
 			// Obsidian may have been closed overnight and restored yesterday's note.
 			// If today's note isn't here yet, openToday waits for Sync before doing anything.
-			else if (this.settings.rollOver) void this.rollOverIfStale();
+			if (this.settings.rollOver) void this.rollOverIfStale();
 		});
 	}
 
@@ -126,25 +130,29 @@ export class PinnedDailyNoteFeature extends Feature {
 	 */
 	async openToday(focus = true, byHand = false): Promise<void> {
 		if (byHand) this.byHand = true;
+		if (focus) this.wantFocus = true;
 		if (!this.opening) {
-			this.opening = this.doOpenToday(focus).finally(() => { this.opening = null; });
+			this.opening = this.doOpenToday().finally(() => { this.opening = null; });
 			return this.opening;
 		}
+		// Another call is waiting for Sync (like the roll-over at startup): show its message now.
+		if (focus) this.revealPrompt();
 		await this.opening;
-		// The call in progress may not have focused the tab.
+		// The call in progress may have finished before this one asked for the tab.
 		const config = this.getConfig();
-		if (focus && config && this.todayFile(config)) await this.doOpenToday(true);
+		if (this.wantFocus && config && this.todayFile(config)) await this.doOpenToday();
 	}
 
 	private todayFile(config: DailyNoteConfig): TFile | null {
 		return this.app.vault.getFileByPath(normalizePath(dailyNotePath(config, moment())));
 	}
 
-	private async doOpenToday(focus: boolean): Promise<void> {
+	private async doOpenToday(): Promise<void> {
 		const config = this.getConfig();
 		if (!config) {
 			const source = this.settings.source === 'periodic-notes' ? 'Periodic Notes plugin (daily notes)' : 'Daily notes core plugin';
 			new Notice(`Turn on the ${source} to use the pinned daily note.`);
+			this.wantFocus = false;
 			return;
 		}
 
@@ -157,6 +165,7 @@ export class PinnedDailyNoteFeature extends Feature {
 			const settled = this.createNow || watcher.settledNow(Date.now(), fullWait);
 			if (dailyStep({ exists: false, settled, byHand: this.byHand, background: false }) === 'wait') {
 				this.showPrompt(config, 'waiting');
+				this.revealPrompt();
 				await watcher.waitUntilSettled(() => this.createNow || !!this.todayFile(config), fullWait);
 			}
 			file = this.todayFile(config);
@@ -166,6 +175,9 @@ export class PinnedDailyNoteFeature extends Feature {
 			});
 			if (step === 'ask') {
 				this.showPrompt(config, 'missing');
+				this.revealPrompt();
+				// Asking now: if it arrives later, it opens without jumping in front of what's being read.
+				this.wantFocus = false;
 				this.byHand = false;
 				return;
 			}
@@ -186,7 +198,8 @@ export class PinnedDailyNoteFeature extends Feature {
 		if (target.getViewState().state?.file !== path) {
 			await withoutDedupe(() => target.openFile(opened));
 		}
-		if (focus) {
+		if (this.wantFocus) {
+			this.wantFocus = false;
 			await this.app.workspace.revealLeaf(target);
 			this.app.workspace.setActiveLeaf(target, { focus: true });
 		}
@@ -233,6 +246,21 @@ export class PinnedDailyNoteFeature extends Feature {
 			this.createNow = true;
 			void this.openToday(true, true);
 		});
+	}
+
+	/**
+	 * If today's note was asked for, bring the pinned tab with the waiting / "create" message forward,
+	 * so the message is seen instead of whatever tab happened to be in front. The note opens in that
+	 * same tab when it arrives, so it doesn't need to take the focus again later.
+	 */
+	private revealPrompt(): void {
+		if (!this.wantFocus || !this.prompt || this.prompt.notice) return;
+		const config = this.getConfig();
+		const leaf = config ? this.findPinnedDailyLeaf(config) : null;
+		if (!leaf) return;
+		this.wantFocus = false;
+		void this.app.workspace.revealLeaf(leaf);
+		this.app.workspace.setActiveLeaf(leaf, { focus: false });
 	}
 
 	private clearPrompt(): void {

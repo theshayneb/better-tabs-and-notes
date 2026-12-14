@@ -90,20 +90,15 @@ export class HomeTabFeature extends Feature {
 		}));
 
 		this.registerEvent(workspace.on('layout-change', () => {
-			if (this.settings.replaceNewTabs) this.replaceEmptyLeaf();
+			if (this.settings.replaceNewTabs) void this.replaceEmptyLeaf();
 		}));
 		this.registerEvent(workspace.on('active-leaf-change', leaf => {
 			if (leaf?.view instanceof HomeView) leaf.view.focusSearch();
 		}));
 
-		workspace.onLayoutReady(() => {
-			this.watchBookmarks();
-			// A start page chosen for this device replaces the synced setting.
-			if (this.plugin.getDeviceStartup().page) {
-				if (this.settings.replaceNewTabs) this.replaceEmptyLeaf();
-			} else if (this.settings.openOnStart) void this.showOnStart(this.settings.closePreviousSessionTabs);
-			else if (this.settings.replaceNewTabs) this.replaceEmptyLeaf();
-		});
+		// The start page (and the empty tab replaced at startup) is opened by the plugin, in
+		// order with the other start pages: see openStartPage in main.ts.
+		workspace.onLayoutReady(() => this.watchBookmarks());
 	}
 
 	override onunload(): void {
@@ -134,9 +129,14 @@ export class HomeTabFeature extends Feature {
 		await workspace.revealLeaf(leaf);
 	}
 
-	private replaceEmptyLeaf(): void {
+	private async replaceEmptyLeaf(): Promise<void> {
 		const leaf = this.app.workspace.getMostRecentLeaf();
-		if (leaf?.view.getViewType() === 'empty') void leaf.setViewState({ type: HOME_VIEW_TYPE });
+		if (leaf?.view.getViewType() === 'empty') await leaf.setViewState({ type: HOME_VIEW_TYPE });
+	}
+
+	/** At startup, before any start page opens: show the home tab in the empty tab in front. */
+	async replaceEmptyTabAtStart(): Promise<void> {
+		if (this.settings.replaceNewTabs) await this.replaceEmptyLeaf();
 	}
 
 	/** Show the home tab at startup, reusing one restored from last time. */
@@ -145,6 +145,7 @@ export class HomeTabFeature extends Feature {
 		const homes = workspace.getLeavesOfType(HOME_VIEW_TYPE);
 		if (homes.length > 0) {
 			await workspace.revealLeaf(homes[0]);
+			workspace.setActiveLeaf(homes[0], { focus: true });
 			homes.slice(1).forEach(l => l.detach());
 		} else {
 			await this.openHome(true);

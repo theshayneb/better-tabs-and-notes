@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.47] - 2026-12-14
+
+### Fixed
+
+- Start page: each device's own start page now reliably opens. At startup, the home tab replacing the empty tab, the start page and the daily note's roll-over all ran at the same time and took the same empty tab from each other, so the start page could lose and a new tab (or the home tab) was left in front. They now run one after another.
+- Pinned daily note as the start page: while it waits for Sync (or when today's note hasn't arrived on a phone or tablet), its pinned tab with the "Waiting for sync" / "Create today's note" message is brought to the front, instead of staying hidden behind a new tab. A roll-over already in progress at startup no longer stops the tab from coming forward.
+- Home tab as the start page: a home tab restored from last time is also made the active tab.
+
 ## [0.0.46] - 2026-12-13
 
 ### Added

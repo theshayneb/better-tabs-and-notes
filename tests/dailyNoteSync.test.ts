@@ -38,7 +38,7 @@ vi.mock('obsidian', () => {
 		Platform: { isDesktopApp: false },
 		normalizePath: (p: string) => p,
 		setIcon: () => {},
-		moment: () => ({ format: () => '2026-11-18' }),
+		moment: () => ({ format: () => '2026-11-18', isValid: () => true }),
 	};
 });
 
@@ -48,7 +48,13 @@ const { DEFAULT_SETTINGS } = await import('../src/settings');
 
 const TODAY = 'Daily/2026-11-18.md';
 
-function setup(options: { background?: boolean; settled?: boolean; arrivesWhileWaiting?: boolean } = {}) {
+function setup(options: {
+	background?: boolean; settled?: boolean; arrivesWhileWaiting?: boolean;
+	/** The pinned tab is there from last time, still showing yesterday's note. */
+	pinnedYesterday?: boolean;
+	/** Sync keeps the wait going until this is resolved. */
+	hold?: Promise<void>;
+} = {}) {
 	Notice.shown.length = 0;
 	const files = new Map<string, { path: string }>();
 	const created: string[] = [];
@@ -56,11 +62,24 @@ function setup(options: { background?: boolean; settled?: boolean; arrivesWhileW
 	const waits: boolean[] = [];
 	const local = new Map<string, unknown>();
 	if (options.background !== undefined) local.set('better-tabs-and-notes:background-tasks', options.background);
+	const revealed: string[] = [];
 	const leaf = {
+		name: 'new tab',
 		pinned: false,
 		setPinned(v: boolean) { this.pinned = v; },
 		getViewState: () => ({ state: {} }),
 		openFile: async (file: { path: string }) => { opened.push(file.path); },
+	};
+	let pinnedFile = 'Daily/2026-11-17.md';
+	const content = { cls: 'view-content' };
+	const inserted: unknown[] = [];
+	const pinnedLeaf = {
+		name: 'pinned daily tab',
+		pinned: true,
+		setPinned() {},
+		getViewState: () => ({ state: { file: pinnedFile } }),
+		openFile: async (file: { path: string }) => { opened.push(file.path); pinnedFile = file.path; },
+		view: { containerEl: { querySelector: () => content, insertBefore: (el: unknown) => inserted.push(el) } },
 	};
 	const app = {
 		loadLocalStorage: (k: string) => local.get(k) ?? null,
@@ -80,10 +99,10 @@ function setup(options: { background?: boolean; settled?: boolean; arrivesWhileW
 			},
 		},
 		workspace: {
-			iterateAllLeaves: () => {},
+			iterateAllLeaves: (fn: (l: unknown) => void) => { if (options.pinnedYesterday) fn(pinnedLeaf); },
 			getLeaf: () => leaf,
-			revealLeaf: async () => {},
-			setActiveLeaf: () => {},
+			revealLeaf: async (l: { name: string }) => { revealed.push(l.name); },
+			setActiveLeaf: (l: { name: string }, o: { focus?: boolean }) => { revealed.push(`${l.name} active${o.focus ? ', focused' : ''}`); },
 		},
 		metadataCache: { getFirstLinkpathDest: () => null },
 	};
@@ -95,6 +114,7 @@ function setup(options: { background?: boolean; settled?: boolean; arrivesWhileW
 			settledNow: (_since: number, fullWait: boolean) => !fullWait && (options.settled ?? false),
 			waitUntilSettled: async (stop: () => boolean, fullWait: boolean) => {
 				waits.push(fullWait);
+				await options.hold;
 				if (options.arrivesWhileWaiting) files.set(TODAY, { path: TODAY });
 				stop();
 			},
@@ -102,7 +122,7 @@ function setup(options: { background?: boolean; settled?: boolean; arrivesWhileW
 	};
 	const feature = new PinnedDailyNoteFeature(plugin as never);
 	const promptText = () => Notice.shown.filter(n => n.messageEl.isConnected).flatMap(n => n.messageEl.texts).join(' | ');
-	return { feature, files, created, opened, waits, promptText };
+	return { feature, files, created, opened, waits, promptText, revealed, inserted };
 }
 
 describe('pinned daily note and Sync', () => {
@@ -163,5 +183,64 @@ describe('pinned daily note and Sync', () => {
 		expect(t.waits).toEqual([false]);
 		expect(t.created).toEqual([TODAY]);
 		expect(t.opened).toEqual([TODAY]);
+	});
+});
+
+describe('pinned daily note as the start page', () => {
+	// The prompt is put in the pinned tab with Obsidian's global createDiv.
+	const g = globalThis as unknown as { createDiv?: unknown };
+	g.createDiv ??= () => {
+		const el = { texts: [] as string[], isConnected: true, parentElement: null,
+			empty() {}, toggleClass() {}, remove() { el.isConnected = false; },
+			createSpan: () => ({}), createEl: () => ({ addEventListener() {} }) };
+		return el;
+	};
+
+	it('while waiting for Sync, brings the pinned tab with the message to the front', async () => {
+		let release!: () => void;
+		const t = setup({ background: false, pinnedYesterday: true, hold: new Promise(r => { release = r; }), arrivesWhileWaiting: true });
+		const start = t.feature.openToday(true);
+		await new Promise(r => setTimeout(r, 0));
+		expect(t.inserted).toHaveLength(1);
+		expect(t.revealed).toEqual(['pinned daily tab', 'pinned daily tab active']);
+		release();
+		await start;
+		// The note opens in that same tab, which is already in front.
+		expect(t.opened).toEqual([TODAY]);
+		expect(t.revealed).toEqual(['pinned daily tab', 'pinned daily tab active']);
+	});
+
+	it('a roll-over already waiting at startup still brings the tab forward', async () => {
+		let release!: () => void;
+		const t = setup({ background: false, pinnedYesterday: true, hold: new Promise(r => { release = r; }), arrivesWhileWaiting: true });
+		const rollOver = t.feature.openToday(false);
+		await new Promise(r => setTimeout(r, 0));
+		expect(t.revealed).toEqual([]);
+		const start = t.feature.openToday(true);
+		expect(t.revealed).toEqual(['pinned daily tab', 'pinned daily tab active']);
+		release();
+		await Promise.all([rollOver, start]);
+		expect(t.opened).toEqual([TODAY]);
+	});
+
+	it('a roll-over that finds today\'s note: the start page still focuses it', async () => {
+		const t = setup({ pinnedYesterday: true });
+		t.files.set(TODAY, { path: TODAY });
+		const rollOver = t.feature.openToday(false);
+		const start = t.feature.openToday(true);
+		await Promise.all([rollOver, start]);
+		expect(t.opened).toEqual([TODAY]);
+		expect(t.revealed).toEqual(['pinned daily tab', 'pinned daily tab active, focused']);
+	});
+
+	it('when it\'s missing on a phone, shows the message in front and doesn\'t take focus later', async () => {
+		const t = setup({ background: false, pinnedYesterday: true });
+		await t.feature.openToday(true);
+		expect(t.created).toEqual([]);
+		expect(t.revealed).toEqual(['pinned daily tab', 'pinned daily tab active']);
+		t.files.set(TODAY, { path: TODAY });
+		await t.feature.openToday(false);
+		expect(t.opened).toEqual([TODAY]);
+		expect(t.revealed).toEqual(['pinned daily tab', 'pinned daily tab active']);
 	});
 });

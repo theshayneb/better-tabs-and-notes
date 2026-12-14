@@ -10,12 +10,12 @@ import { Feature } from '../../feature';
 import type { BrokenLinksSettings } from '../../settings';
 import { runsBackgroundTasks } from '../../shared/deviceMemory';
 import { pairKey, renamedPairs, splitPair } from './ignored';
+import { BROKEN_LINKS_RIBBON_TITLE } from './ribbonTitle';
 import { ALIASES_VIEW, AliasesView } from './views/aliasesView';
 import { ALL_ALIASES_VIEW, AllAliasesView } from './views/allAliasesView';
 import { BROKEN_LINKS_ICON, BROKEN_LINKS_VIEW, BrokenLinksView } from './views/brokenLinksView';
 import type { BrokenLinksHost } from './views/host';
 
-export const BROKEN_LINKS_RIBBON_TITLE = 'Open broken links';
 const VIEWS = [BROKEN_LINKS_VIEW, ALIASES_VIEW, ALL_ALIASES_VIEW];
 
 export class BrokenLinksFeature extends Feature implements BrokenLinksHost {
