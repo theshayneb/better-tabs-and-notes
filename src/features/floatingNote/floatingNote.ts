@@ -105,12 +105,7 @@ export class FloatingNoteFeature extends Feature {
 						new Notice('Floating note: open a note first.');
 						return;
 					}
-					void this.chooseNote(file.path).then(chosen => {
-						if (!chosen) return;
-						new Notice(this.shortcutActive
-							? `Floating note: showing ${file.path}. Press ${shortcutOf(this.state)} to open it.`
-							: `Floating note: showing ${file.path}. No shortcut is registered; set one in the settings or use "Show or hide the floating note".`);
-					});
+					void this.sendToWindow(file);
 				}),
 			},
 			{ id: 'floating-note-show-controls', name: 'Show the floating note controls', icon: 'sliders-horizontal', checkCallback: desktop(() => this.overlay?.recover(true)) },
@@ -135,9 +130,15 @@ export class FloatingNoteFeature extends Feature {
 		return this.state ? shortcutOf(this.state) : shortcutOf(cleanState(this.app.loadLocalStorage(STATE_KEY), { allSpaces: false }));
 	}
 
-	settingsSnapshot(): { allSpaces: boolean; tray: boolean; followActive: boolean } {
+	settingsSnapshot(): { allSpaces: boolean; tray: boolean; followActive: boolean; minimizeMain: boolean } {
 		const state = this.state ?? cleanState(this.app.loadLocalStorage(STATE_KEY), { allSpaces: Platform.isMacOS });
-		return { allSpaces: state.allSpaces, tray: state.tray, followActive: state.followActive };
+		return { allSpaces: state.allSpaces, tray: state.tray, followActive: state.followActive, minimizeMain: state.minimizeMain };
+	}
+
+	setMinimizeMain(value: boolean): void {
+		const state = this.state ?? cleanState(this.app.loadLocalStorage(STATE_KEY), { allSpaces: Platform.isMacOS });
+		state.minimizeMain = value;
+		this.app.saveLocalStorage(STATE_KEY, state);
 	}
 
 	setFollowActive(value: boolean): void {
@@ -264,6 +265,23 @@ export class FloatingNoteFeature extends Feature {
 		const recent = [this.state.notePath, ...(this.app.workspace.getLastOpenFiles?.() ?? [])]
 			.filter((path): path is string => typeof path === 'string');
 		return rankNotes(notes, query, recent);
+	}
+
+	/**
+	 * From the command: show `file` in the floating note, bring the window up, and (unless turned off)
+	 * minimize Obsidian's main window so only the floating note is left on screen.
+	 */
+	private async sendToWindow(file: TFile): Promise<void> {
+		if (!(await this.chooseNote(file.path))) return;
+		if (this.popout?.isOpen()) {
+			if (this.native?.toggle('show') === undefined) return;
+		} else {
+			await this.toggle('command');
+		}
+		if (this.stopped || !this.popout?.isOpen()) return;
+		const main = this.app.workspace.containerEl?.ownerDocument;
+		if (this.state.minimizeMain && main) this.native?.minimizeWindowOf(main);
+		this.focusNote();
 	}
 
 	/** Show `path` in the open window, or remember it for next time. */

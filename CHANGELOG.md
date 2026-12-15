@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.0.48] - 2026-12-15
+
+### Changed
+
+- Floating note: "Show the current note in the floating note" now brings the floating window up with that note (before, it only chose the note for the next time you pressed the shortcut), and minimizes the main Obsidian window, so only the floating note is left on screen. Turn this off with "Minimize Obsidian when sending a note" in the floating note settings (per computer).
+
 ## [0.0.47] - 2026-12-14
 
 ### Fixed

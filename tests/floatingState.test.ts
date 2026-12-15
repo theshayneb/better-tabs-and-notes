@@ -7,7 +7,7 @@ describe('floating note: what each computer remembers', () => {
 		expect(DEFAULT_SHORTCUT).toBe('Alt+P');
 		expect(shortcutOf(state)).toBe('Alt+P');
 		expect(state).toEqual({
-			notePath: null, followActive: true, bounds: null, pinned: false, opacity: 1, shortcut: '', allSpaces: false, tray: false, helpShown: false,
+			notePath: null, followActive: true, minimizeMain: true, bounds: null, pinned: false, opacity: 1, shortcut: '', allSpaces: false, tray: false, helpShown: false,
 		});
 		expect(cleanState(undefined, { allSpaces: true }).allSpaces).toBe(true);
 	});

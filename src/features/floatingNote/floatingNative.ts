@@ -38,6 +38,7 @@ type NativeWindow = {
 	setFullScreenable?(value: boolean): void;
 	setFullScreen?(value: boolean): void;
 	isFullScreenable?(): boolean;
+	minimize?(): void;
 	moveTop?(): void;
 };
 
@@ -173,29 +174,46 @@ export class FloatingNative {
 		return Date.now() - this.shownAt < SHOWN_SETTLE_MS;
 	}
 
+	/** The native window showing `document`, found by giving its page a unique title for a moment. Throws if not exactly one. */
+	private windowOf(document: Document): NativeWindow {
+		const windows = this.api.BrowserWindow;
+		need(windows, 'getAllWindows');
+		const originalTitle = document.title;
+		const marker = `popnote-window-${crypto.randomUUID()}`;
+		let matched: NativeWindow[];
+		try {
+			document.title = marker;
+			matched = windows.getAllWindows().filter((window) => {
+				need(window, 'getTitle');
+				return window.getTitle() === marker;
+			});
+		} finally {
+			document.title = originalTitle;
+		}
+		if (matched.length !== 1) {
+			throw new Error(`expected one title match, got ${matched.length}`);
+		}
+		return matched[0];
+	}
+
+	/** Minimize the window showing `document` (Obsidian's main window), never the floating note's own. */
+	minimizeWindowOf(document: Document): boolean {
+		return this.attempt('Minimize Obsidian', () => {
+			const window = this.windowOf(document);
+			need(window, 'isDestroyed');
+			need(window, 'minimize');
+			if (window.isDestroyed() || window === this.window) return false;
+			window.minimize();
+			return true;
+		}) ?? false;
+	}
+
 	bind(document: Document, canControl: () => boolean): boolean {
 		this.release();
 		this.shownAt = Date.now();
 		return this.attempt('Native window lookup', () => {
 			if (!canControl()) return false;
-			const windows = this.api.BrowserWindow;
-			need(windows, 'getAllWindows');
-			const originalTitle = document.title;
-			const marker = `popnote-window-${crypto.randomUUID()}`;
-			let matched: NativeWindow[];
-			try {
-				document.title = marker;
-				matched = windows.getAllWindows().filter((window) => {
-					need(window, 'getTitle');
-					return window.getTitle() === marker;
-				});
-			} finally {
-				document.title = originalTitle;
-			}
-			if (matched.length !== 1) {
-				throw new Error(`expected one title match, got ${matched.length}`);
-			}
-			const window = matched[0];
+			const window = this.windowOf(document);
 			need(window, 'isDestroyed');
 			if (window.isDestroyed()) throw new Error('pop-out is closed');
 			if (!Number.isInteger(window.id)) throw new Error('window ID is unavailable');

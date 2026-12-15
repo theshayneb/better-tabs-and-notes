@@ -874,6 +874,9 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 		new Setting(el).setName('Show the note you\'re on')
 			.setDesc('Each time the shortcut brings the window up, it shows the note you were on in Obsidian. Turn off to keep showing the note it showed last (pick it with the "⋯" button), like a checklist that stays put.')
 			.addToggle(t => t.setValue(current.followActive).onChange(v => feature.setFollowActive(v)));
+		new Setting(el).setName('Minimize Obsidian when sending a note')
+			.setDesc('The command to show the current note in the floating note brings the window up with that note and minimizes the main Obsidian window, leaving just the floating note on screen. Turn off to keep Obsidian where it is.')
+			.addToggle(t => t.setValue(current.minimizeMain).onChange(v => feature.setMinimizeMain(v)));
 		new Setting(el).setName('Show on all desktops')
 			// eslint-disable-next-line obsidianmd/ui/sentence-case -- key names
 			.setDesc('Spaces on a Mac and similar. Applies the next time the window opens.')
