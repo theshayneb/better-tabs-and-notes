@@ -10,6 +10,8 @@ export const RECENT_ICONS_KEY = `${PREFIX}recent-icons`;
 export const BULK_MODE_KEY = `${PREFIX}bulk-existing-mode`;
 export const CLEANER_RECORD_KEY = `${PREFIX}cleaner-record`;
 export const EDIT_LOG_STORE_KEY = `${PREFIX}edit-log`;
+/** Which feature sections are unfolded in the settings, on this device. */
+export const OPEN_SECTIONS_KEY = `${PREFIX}open-settings-sections`;
 
 /** Whether automatic work (creating notes, repairing synced settings) runs here. On for desktop by default. */
 export function runsBackgroundTasks(app: App): boolean {

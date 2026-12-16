@@ -207,3 +207,35 @@ export function templateValue(raw: string, type: string | undefined): unknown {
 			return text === '' ? null : text;
 	}
 }
+
+/**
+ * A rule's properties taken from a note's frontmatter: the note's property names, in the note's order.
+ * Properties the rule already lists keep their starting value, values to pick from and hiding; values in the
+ * note aren't copied (it may be a real note, whose values belong to it). Properties only in the rule are kept
+ * after the note's, so nothing set up is lost; `kept` names them.
+ */
+export function propertiesFromNote(
+	existing: TemplateProperty[], frontmatter: Record<string, unknown> | null | undefined,
+): { properties: TemplateProperty[]; kept: string[] } {
+	const byKey = new Map<string, TemplateProperty>();
+	for (const property of existing) {
+		if (property.name.trim() && !byKey.has(key(property.name))) byKey.set(key(property.name), property);
+	}
+	const properties: TemplateProperty[] = [];
+	const used = new Set<string>();
+	for (const name of Object.keys(frontmatter ?? {})) {
+		// Obsidian's metadata cache adds the frontmatter's place in the file as `position`.
+		if (name === 'position' || !name.trim() || used.has(key(name))) continue;
+		used.add(key(name));
+		const current = byKey.get(key(name));
+		properties.push(current ? { ...current, name } : { name, value: '' });
+	}
+	const kept: string[] = [];
+	for (const property of existing) {
+		if (!property.name.trim() || used.has(key(property.name))) continue;
+		used.add(key(property.name));
+		properties.push(property);
+		kept.push(property.name);
+	}
+	return { properties, kept };
+}

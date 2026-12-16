@@ -1,15 +1,16 @@
 import { App, Notice, Platform, PluginSettingTab, Setting, setIcon } from 'obsidian';
 import type BetterTabsPlugin from './main';
 import {
-	DEFAULT_SETTINGS, MOD_CLICK_BEHAVIORS, NEW_TAB_GROUP_PLACEMENTS, NEW_TAB_PLACEMENTS,
+	DEFAULT_SETTINGS, FEATURE_IDS, MOD_CLICK_BEHAVIORS, NEW_TAB_GROUP_PLACEMENTS, NEW_TAB_PLACEMENTS,
 	type ColorChoice, type EditMode, type FeatureId, type FontChoice, type LogoType, type TabSettings,
 } from './settings';
 import { LEGACY_PLUGINS, importLegacySettings } from './legacyImport';
-import { BULK_MODE_KEY, CLEANER_RECORD_KEY, recentIcons, rememberIcon, runsBackgroundTasks, setRunsBackgroundTasks } from './shared/deviceMemory';
+import { BULK_MODE_KEY, CLEANER_RECORD_KEY, OPEN_SECTIONS_KEY, loadStrings, recentIcons, rememberIcon, runsBackgroundTasks, saveStrings, setRunsBackgroundTasks } from './shared/deviceMemory';
 import { FOCUS_NEW_TABS, START_PAGES, type DeviceStartupSettings, type DeviceTabSettings } from './shared/deviceSettings';
 import { FilePickerModal, FolderPickerModal, IconPickerModal, PatternEditorModal, TagPickerModal } from './features/pinnedIcons/modals';
 import { DEFAULT_LINK_ICON_RULES, cleanRules } from './features/linkIcons/linkIconRules';
 import { RULE_TYPE_LABELS, findConflicts, ruleMatches } from './features/pinnedIcons/rules';
+import { propertiesFromNote } from './features/propertyTemplates/templateLogic';
 import { renderIcon } from './features/pinnedIcons/pinnedIcons';
 import { DEFAULT_MENU_ICON, DEFAULT_NOTE_ICON, createDivider, createNote, displayTitle, moveItem, type PinnedNote } from './features/pinnedNotes/pinnedNotesLogic';
 import { fromPicker, isUnknownIconName, renderNoteIcon } from './features/pinnedNotes/pinnedNotesIcons';
@@ -161,6 +162,10 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 
 		this.renderDeviceStartup(containerEl);
 
+		new Setting(containerEl).setName('Features').setHeading()
+			.setDesc('Click a feature to show or hide its settings.')
+			.addExtraButton(b => b.setIcon('chevrons-up-down').setTooltip('Expand all').onClick(() => this.setAllSectionsOpen(true)))
+			.addExtraButton(b => b.setIcon('chevrons-down-up').setTooltip('Collapse all').onClick(() => this.setAllSectionsOpen(false)));
 		this.section('homeTab', el => this.renderHomeTab(el));
 		this.section('tabs', el => this.renderTabs(el));
 		this.section('editMode', el => this.renderEditMode(el));
@@ -240,11 +245,42 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 	}
 
 	/** Heading, on/off toggles, and the feature's own settings when it's on. */
+	/** Feature sections unfolded on this device (local storage, so folding never touches data.json). */
+	private openSections(): Set<string> {
+		return new Set(loadStrings(this.app, OPEN_SECTIONS_KEY) ?? []);
+	}
+
+	private setSectionOpen(id: FeatureId, open: boolean): void {
+		const ids = this.openSections();
+		if (open) ids.add(id);
+		else ids.delete(id);
+		saveStrings(this.app, OPEN_SECTIONS_KEY, ids.size ? [...ids] : null);
+	}
+
+	/** Expand or collapse every feature section. */
+	private setAllSectionsOpen(open: boolean): void {
+		saveStrings(this.app, OPEN_SECTIONS_KEY, open ? [...FEATURE_IDS] : null);
+		this.containerEl.querySelectorAll<HTMLDetailsElement>('details.btn-settings-section').forEach(d => { d.open = open; });
+	}
+
+	/** A feature's settings, folded away under its name (and whether it's on) until clicked. */
 	private section(id: FeatureId, render: (el: HTMLElement) => void): void {
 		const info = FEATURE_INFO[id];
-		const { containerEl, plugin } = this;
-		new Setting(containerEl).setName(info.name).setHeading();
-		new Setting(containerEl)
+		const { plugin } = this;
+		const details = this.containerEl.createEl('details', { cls: 'btn-settings-section' });
+		details.open = this.openSections().has(id);
+		const summary = details.createEl('summary', { cls: 'btn-settings-summary' });
+		summary.createSpan({ cls: 'btn-settings-summary-name', text: info.name });
+		const on = plugin.settings.features[id];
+		const offHere = on && plugin.isDisabledOnDevice(id);
+		summary.createSpan({
+			cls: `btn-settings-summary-state${on && !offHere ? ' is-on' : ''}`,
+			text: !on ? 'Off' : offHere ? 'Off on this device' : 'On',
+		});
+		details.addEventListener('toggle', () => this.setSectionOpen(id, details.open));
+		const body = details.createDiv({ cls: 'btn-settings-section-body' });
+
+		new Setting(body)
 			.setName(`Use ${info.name.toLowerCase()}`)
 			.setDesc(info.desc)
 			.addToggle(t => t.setValue(plugin.settings.features[id]).onChange(async value => {
@@ -254,7 +290,7 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 				this.redraw();
 			}));
 		if (!plugin.settings.features[id]) return;
-		new Setting(containerEl)
+		new Setting(body)
 			.setName('Turn off on this device')
 			.setDesc('Not synced. Useful when a feature only makes sense on desktop or on mobile.')
 			.addToggle(t => t.setValue(plugin.isDisabledOnDevice(id)).onChange(value => {
@@ -262,7 +298,7 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 				this.redraw();
 			}));
 		if (plugin.isDisabledOnDevice(id)) return;
-		render(containerEl.createDiv({ cls: 'btn-settings-group' }));
+		render(body.createDiv({ cls: 'btn-settings-group' }));
 	}
 
 	/**
@@ -634,7 +670,7 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 
 		el.createDiv({
 			cls: 'setting-item-description btn-settings-note',
-			text: 'Under a note\'s properties, "Insert missing properties" adds the ones its rules list that it doesn\'t have yet (existing ones are never changed) and "Reorder properties" puts them in the rules\' order, leaving any others after them. Every rule that matches a note counts, the first rule first. Right-click a folder to do either for all its notes.',
+			text: 'To set up a rule from a note that already has the properties you want, use its "fill from a note" button: it takes the note\'s property names in the note\'s order (not its values). Under a note\'s properties, "Insert missing properties" adds the ones its rules list that it doesn\'t have yet (existing ones are never changed) and "Reorder properties" puts them in the rules\' order, leaving any others after them. Every rule that matches a note counts, the first rule first. Right-click a folder to do either for all its notes.',
 		});
 		new Setting(el).setName('Show the buttons under properties')
 			.addToggle(t => t.setValue(s.showButtons).onChange(v => { s.showButtons = v; void save(); }));
@@ -653,6 +689,21 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 					const done = (match: string) => { rule.match = match; void save(true); };
 					if (rule.type === 'tag') new TagPickerModal(this.app, done).open();
 					else new FolderPickerModal(this.app, f => { rule.type = 'folder'; done(f.path); }).open();
+				}))
+				.addExtraButton(b => b.setIcon('file-input').setTooltip('Fill from a note: use its properties, in its order').onClick(() => {
+					new FilePickerModal(this.app, file => {
+						const frontmatter = this.app.metadataCache.getFileCache(file)?.frontmatter;
+						if (!frontmatter || !Object.keys(frontmatter).some(k => k !== 'position')) {
+							new Notice(`${file.basename} has no properties.`);
+							return;
+						}
+						const { properties, kept } = propertiesFromNote(rule.properties, frontmatter);
+						rule.properties = properties;
+						void save(true);
+						new Notice(kept.length
+							? `Properties from ${file.basename}, in its order. Kept after them, as they aren't in that note: ${kept.join(', ')}.`
+							: `Properties from ${file.basename}, in its order.`);
+					}).open();
 				}))
 				.addExtraButton(b => b.setIcon('arrow-up').setTooltip('Move up').onClick(() => move(s.rules, i, -1)))
 				.addExtraButton(b => b.setIcon('arrow-down').setTooltip('Move down').onClick(() => move(s.rules, i, 1)))

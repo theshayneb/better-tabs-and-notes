@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.0.49] - 2026-12-16
+
+### Added
+
+- Property templates: "Fill from a note" button on each rule. Pick a note that has the properties you want (for example one of your #book notes) and the rule gets its property names, in the note's order. The note's values aren't copied. What the rule already had for a property (starting value, values to pick from, hidden) is kept, and properties the rule had that aren't in the note stay at the end, so nothing is lost.
+
+### Changed
+
+- Settings: each feature is now a collapsible section, closed until you click its name, which shows whether it's on, off, or off on this device. "Expand all" and "Collapse all" buttons sit above them. Which sections are open is remembered on each device.
+
 ## [0.0.48] - 2026-12-15
 
 ### Changed

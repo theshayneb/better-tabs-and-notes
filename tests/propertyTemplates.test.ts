@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-	choicesFor, hiddenNames, insertMissing, moveChoicesIntoRules, optionsFor, isSorted, missingProperties, sortProperties, templateFor, templateValue,
+	choicesFor, hiddenNames, insertMissing, moveChoicesIntoRules, optionsFor, isSorted, propertiesFromNote, missingProperties, sortProperties, templateFor, templateValue,
 	type TemplateRule,
 } from '../src/features/propertyTemplates/templateLogic';
 import { mergeSettings } from '../src/settings';
@@ -137,5 +137,35 @@ describe('property templates: values per rule', () => {
 		// Newer settings are left as they are.
 		const kept = mergeSettings({ propertyTemplates: { ...old.propertyTemplates, optionsInRules: true } });
 		expect(kept.propertyTemplates.choices).toEqual([{ property: 'status', options: 'a, b' }]);
+	});
+});
+
+describe('fill a rule from a note', () => {
+	it('takes the note\'s property names in its order, without its values', () => {
+		const { properties, kept } = propertiesFromNote([], { title: 'Dune', author: ['Herbert'], tags: ['book'], position: {} });
+		expect(properties).toEqual([
+			{ name: 'title', value: '' }, { name: 'author', value: '' }, { name: 'tags', value: '' },
+		]);
+		expect(kept).toEqual([]);
+	});
+
+	it('keeps what the rule already has for a property, and the ones not in the note after them', () => {
+		const existing = [
+			{ name: 'Status', value: 'to read', options: 'to read, reading, done' },
+			{ name: 'rating', value: '', hidden: true },
+			{ name: '', value: '' },
+		];
+		const { properties, kept } = propertiesFromNote(existing, { author: 'x', status: 'done' });
+		expect(properties).toEqual([
+			{ name: 'author', value: '' },
+			{ name: 'status', value: 'to read', options: 'to read, reading, done' },
+			{ name: 'rating', value: '', hidden: true },
+		]);
+		expect(kept).toEqual(['rating']);
+	});
+
+	it('a note without properties gives the rule\'s own list back', () => {
+		const existing = [{ name: 'a', value: '1' }];
+		expect(propertiesFromNote(existing, undefined)).toEqual({ properties: existing, kept: ['a'] });
 	});
 });
