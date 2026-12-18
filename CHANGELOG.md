@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.0.50] - 2026-12-18
+
+### Added
+
+- Click to edit: pressing Escape to go back to reading view also folds the properties block. Click its heading to unfold it. Turn it off with "Escape also folds properties" in the click to edit settings (on by default).
+
+### Changed
+
+- Edit mode's "Fold properties in reading view" and the new Escape option share the same folding code, and never both fold the same note at once (which would fold and unfold it).
+
 ## [0.0.49] - 2026-12-16
 
 ### Added

@@ -4,6 +4,7 @@
 import { MarkdownView, setIcon, setTooltip, type Command } from 'obsidian';
 import { Feature } from '../../feature';
 import type { EditMode, EditModeSettings } from '../../settings';
+import { foldPropertiesInReading } from '../../shared/foldProperties';
 import { modeCycle, nextMode } from './modes';
 
 const MODE_INFO: Record<EditMode, { icon: string; label: string }> = {
@@ -17,10 +18,6 @@ const BUTTON_CLASS = 'btn-edit-mode-button';
 /** Marks Obsidian's reading/editing button while we've taken it over. */
 const TAKEN_OVER_CLASS = 'btn-edit-mode-taken-over';
 const CYCLE_COMMAND = 'cycle-edit-mode';
-/** Retry delays while waiting for the properties block to render in reading view. */
-const COLLAPSE_RETRY_MS = [150, 150, 300, 600];
-/** Never fold the same note twice within this time: a second click mid-animation leaves it half open. */
-const COLLAPSE_GUARD_MS = 2000;
 /** Class Commander gives the note header buttons it adds; each also has the command id as a class. */
 const COMMANDER_BUTTON_CLASS = 'cmdr-page-header';
 /** Commander adds its header buttons a moment after the layout changes. */
@@ -61,22 +58,6 @@ function findDefaultModeButton(view: MarkdownView): HTMLElement | null {
 }
 
 /** The clickable "Properties" heading of a properties block, under whichever name this Obsidian version uses. */
-function findPropertiesHeading(container: HTMLElement): HTMLElement | null {
-	return container.querySelector<HTMLElement>('.metadata-properties-heading')
-		?? container.querySelector<HTMLElement>('.collapse-indicator')?.parentElement
-		?? null;
-}
-
-function describeElement(el: Element): string {
-	return `<${el.tagName.toLowerCase()}${el.classList.length ? ` class="${Array.from(el.classList).join(' ')}"` : ''}>`;
-}
-
-/** The element and its first two levels of children, for the troubleshooting report. */
-function describeTree(el: Element, depth = 0): string {
-	const children = depth < 2 ? Array.from(el.children).slice(0, 6).map(c => describeTree(c, depth + 1)) : [];
-	return `${describeElement(el)}${children.length ? ` [${children.join(', ')}]` : ''}`;
-}
-
 export function getMode(view: MarkdownView): EditMode {
 	const state = view.getState() as { mode?: string; source?: boolean };
 	if (state.mode === 'preview') return 'preview';
@@ -101,7 +82,6 @@ export class EditModeFeature extends Feature {
 	private delayedRefresh: number | null = null;
 	/** Last mode (and file, in reading view) seen per note, to fold properties only on a switch. */
 	private lastReadingKey = new WeakMap<MarkdownView, string>();
-	private lastCollapseTime = new WeakMap<MarkdownView, { key: string; time: number }>();
 	/** What the last attempt to fold properties did, for the troubleshooting report. */
 	private lastCollapse = 'not tried yet';
 
@@ -213,37 +193,7 @@ export class EditModeFeature extends Feature {
 		const previous = this.lastReadingKey.get(view);
 		this.lastReadingKey.set(view, key);
 		if (!this.settings.collapsePropertiesInReading || mode !== 'preview' || key === previous) return;
-		const last = this.lastCollapseTime.get(view);
-		if (last && last.key === key && Date.now() - last.time < COLLAPSE_GUARD_MS) return;
-		this.lastCollapseTime.set(view, { key, time: Date.now() });
-
-		const tryCollapse = (attempt: number) => {
-			if (getMode(view) !== 'preview') return;
-			const container = view.containerEl.querySelector<HTMLElement>('.markdown-reading-view .metadata-container');
-			if (!container) {
-				// Not rendered yet.
-				if (attempt + 1 < COLLAPSE_RETRY_MS.length) window.setTimeout(() => tryCollapse(attempt + 1), COLLAPSE_RETRY_MS[attempt + 1]);
-				return;
-			}
-			const heading = findPropertiesHeading(container);
-			// Obsidian marks the heading as folded (and, in some versions, the block too).
-			if (container.hasClass('is-collapsed') || heading?.hasClass('is-collapsed')) {
-				this.lastCollapse = 'already folded';
-				return;
-			}
-			// Click Obsidian's own "Properties" heading, once, so it folds the normal way.
-			// Never just add the collapsed class: Obsidian wouldn't know, and the next
-			// click would seem to do nothing.
-			if (!heading) {
-				this.lastCollapse = `no heading found in ${describeTree(container)}`;
-				return;
-			}
-			heading.click();
-			const folded = container.hasClass('is-collapsed') || heading.hasClass('is-collapsed');
-			this.lastCollapse = `clicked ${describeElement(heading)}, folded: ${folded ? 'yes' : 'no'}`;
-		};
-		// Wait for the reading view to finish rendering before the first attempt.
-		window.setTimeout(() => tryCollapse(0), COLLAPSE_RETRY_MS[0]);
+		foldPropertiesInReading(view, result => { this.lastCollapse = result; });
 	}
 
 	private iconFor(view: MarkdownView): { icon: string; tooltip: string } {

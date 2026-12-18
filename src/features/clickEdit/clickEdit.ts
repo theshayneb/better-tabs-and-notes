@@ -6,6 +6,7 @@
 import { MarkdownView, type Command, type MarkdownPostProcessorContext, type WorkspaceLeaf } from 'obsidian';
 import { Feature } from '../../feature';
 import type { ClickEditSettings } from '../../settings';
+import { foldPropertiesInReading } from '../../shared/foldProperties';
 import { clickedLines, escapeSwitchesToReading, findAnchorPosition, normalizeText, type TextAnchor } from './clickLogic';
 
 export class ClickEditFeature extends Feature {
@@ -81,7 +82,9 @@ export class ClickEditFeature extends Feature {
 			this.registerDomEvent(container, 'keydown', (event: KeyboardEvent) => {
 				if (!this.settings.escapeToReading || event.key !== 'Escape' || !this.isEditing(leaf)) return;
 				if (this.escapeHasAnotherJob(event, container)) return;
-				void this.enterReading(leaf);
+				void this.enterReading(leaf).then(() => {
+					if (this.settings.escapeFoldsProperties && leaf.view instanceof MarkdownView) foldPropertiesInReading(leaf.view);
+				});
 			});
 		});
 	}

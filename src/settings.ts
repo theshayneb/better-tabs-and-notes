@@ -296,6 +296,8 @@ export interface ClickEditSettings {
 	doubleClickToEdit: boolean;
 	tripleClickToSource: boolean;
 	escapeToReading: boolean;
+	/** Fold the properties block when Escape switches to reading view. */
+	escapeFoldsProperties: boolean;
 	/** What a double-click switches to. */
 	editMode: 'live' | 'source';
 	ignoreCodeBlocks: boolean;
@@ -490,6 +492,7 @@ export const DEFAULT_SETTINGS: PluginSettings = {
 		doubleClickToEdit: true,
 		tripleClickToSource: false,
 		escapeToReading: true,
+		escapeFoldsProperties: true,
 		editMode: 'live',
 		ignoreCodeBlocks: true,
 		ignoreInteractiveElements: true,

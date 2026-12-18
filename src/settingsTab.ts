@@ -879,7 +879,7 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 	private renderClickEdit(el: HTMLElement): void {
 		const s = this.plugin.settings.clickEdit;
 		const save = () => void this.save('clickEdit');
-		const toggle = (name: string, desc: string, key: 'doubleClickToEdit' | 'tripleClickToSource' | 'escapeToReading' | 'ignoreCodeBlocks' | 'ignoreInteractiveElements') =>
+		const toggle = (name: string, desc: string, key: 'doubleClickToEdit' | 'tripleClickToSource' | 'escapeToReading' | 'escapeFoldsProperties' | 'ignoreCodeBlocks' | 'ignoreInteractiveElements') =>
 			new Setting(el).setName(name).setDesc(desc).addToggle(t => t.setValue(s[key]).onChange(v => { s[key] = v; save(); }));
 		toggle('Double-click to edit', 'Double-click a note in reading view to edit it. Double-clicking a link or a checkbox still does what it always did.', 'doubleClickToEdit');
 		new Setting(el).setName('Edit in')
@@ -887,6 +887,7 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 				.onChange(v => { s.editMode = v === 'source' ? 'source' : 'live'; save(); }));
 		toggle('Triple-click for source mode', 'Triple-click a note in reading view to go straight to source mode.', 'tripleClickToSource');
 		toggle('Escape to reading view', 'Press Escape while editing to go back to reading view (not while a suggestion list is open, or with Vim key bindings).', 'escapeToReading');
+		toggle('Escape also folds properties', 'When Escape goes back to reading view, collapse the properties block. Click its heading to unfold it.', 'escapeFoldsProperties');
 		toggle('Ignore code', 'Double-clicking inline code or a code block doesn\'t start editing (so you can select a word in it).', 'ignoreCodeBlocks');
 		toggle('Ignore buttons and other controls', 'Double-clicking buttons, fields, fold arrows and similar controls doesn\'t start editing.', 'ignoreInteractiveElements');
 	}
