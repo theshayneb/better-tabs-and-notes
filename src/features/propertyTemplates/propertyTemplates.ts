@@ -3,13 +3,14 @@
 // them in order; properties can offer a list of values to pick from.
 // Inspired by Fileclass by mdelobelle (MIT); see NOTICE.md.
 
-import { MarkdownView, Menu, Notice, TFile, TFolder, setIcon, type Command, type TAbstractFile } from 'obsidian';
+import { FuzzySuggestModal, MarkdownView, Menu, Notice, TFile, TFolder, setIcon, type App, type Command, type TAbstractFile } from 'obsidian';
+import { RULE_TYPE_LABELS } from '../pinnedIcons/rules';
 import { Feature } from '../../feature';
 import type { PropertyTemplateSettings } from '../../settings';
 import { confirm } from '../../shared/confirm';
 import {
-	hiddenNames, optionsFor, insertMissing, isSorted, missingProperties, sortProperties, templateFor, templateValue,
-	type TemplateProperty,
+	applyTemplate, hiddenNames, optionsFor, insertMissing, isSorted, missingProperties, ruleLabel, sortProperties, templateApplies,
+	templateFor, templateOfRule, templateValue, type TemplateProperty, type TemplateRule,
 } from './templateLogic';
 
 const ACTIONS_CLASS = 'btn-pt-actions';
@@ -256,11 +257,46 @@ export class PropertyTemplatesFeature extends Feature {
 			.onClick(() => void this.runOnFolder(folder, notes(), 'Insert missing template properties in', f => this.insert(f, true).then(n => n > 0))));
 		menu.addItem(item => item.setSection('action').setIcon('arrow-up-down').setTitle('Reorder properties by template')
 			.onClick(() => void this.runOnFolder(folder, notes(), 'Reorder the properties of', f => this.sort(f))));
+
+		menu.addItem(item => item.setSection('action').setIcon('layout-template').setTitle('Apply a property template to all notes')
+			.onClick(() => this.chooseTemplateFor(folder)));
 	}
 
-	private async runOnFolder(folder: TFolder, notes: TFile[], verb: string, run: (file: TFile) => Promise<boolean>): Promise<void> {
+	/** Pick one rule and apply its properties to every note in the folder, whether the rule matches them or not. */
+	private chooseTemplateFor(folder: TFolder): void {
+		const rules = this.settings.rules.filter(rule => templateOfRule(rule).length > 0);
+		if (rules.length === 0) {
+			new Notice('No property templates yet: add a rule with properties in the settings first.');
+			return;
+		}
+		new RulePickerModal(this.app, rules, rule => ruleLabel(rule, RULE_TYPE_LABELS[rule.type] ?? rule.type, this.settings.rules.indexOf(rule)), rule => {
+			const template = templateOfRule(rule);
+			const all: TFile[] = [];
+			const visit = (item: TAbstractFile) => {
+				if (item instanceof TFile && item.extension === 'md') all.push(item);
+				else if (item instanceof TFolder) item.children.forEach(visit);
+			};
+			visit(folder);
+			const name = ruleLabel(rule, RULE_TYPE_LABELS[rule.type] ?? rule.type, this.settings.rules.indexOf(rule));
+			void this.runOnFolder(folder, all, `Add the missing properties of "${name}" (existing values stay as they are) and sort the properties in its order, in`,
+				f => this.applyTo(f, template), 'has no notes');
+		}).open();
+	}
+
+	/** Add a template's missing properties to the note and sort them. Returns whether the note changed. */
+	private async applyTo(file: TFile, template: TemplateProperty[]): Promise<boolean> {
+		if (!templateApplies(this.app.metadataCache.getFileCache(file)?.frontmatter, template)) return false;
+		let changed = false;
+		await this.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
+			const result = applyTemplate(fm, template, p => templateValue(p.value, this.propertyType(p.name)));
+			changed = result.added > 0 || result.moved;
+		});
+		return changed;
+	}
+
+	private async runOnFolder(folder: TFolder, notes: TFile[], verb: string, run: (file: TFile) => Promise<boolean>, empty = 'has no notes that match a property template'): Promise<void> {
 		if (notes.length === 0) {
-			new Notice(`No notes in "${folder.name}" match a property template.`);
+			new Notice(`"${folder.name}" ${empty}.`);
 			return;
 		}
 		if (!await confirm(this.app, `${verb} ${notes.length} note${notes.length === 1 ? '' : 's'} in "${folder.name}"? This can't be undone.`, 'Go')) return;
@@ -331,5 +367,25 @@ export class PropertyTemplatesFeature extends Feature {
 			}));
 		}
 		menu.showAtMouseEvent(evt);
+	}
+}
+
+/** Pick one of the property template rules. */
+class RulePickerModal extends FuzzySuggestModal<TemplateRule> {
+	constructor(app: App, private readonly rules: TemplateRule[], private readonly label: (rule: TemplateRule) => string, private readonly onPick: (rule: TemplateRule) => void) {
+		super(app);
+		this.setPlaceholder('Choose a property template...');
+	}
+
+	getItems(): TemplateRule[] {
+		return this.rules;
+	}
+
+	getItemText(rule: TemplateRule): string {
+		return this.label(rule);
+	}
+
+	onChooseItem(rule: TemplateRule): void {
+		this.onPick(rule);
 	}
 }

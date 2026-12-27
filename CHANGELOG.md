@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.0.51] - 2026-12-27
+
+### Added
+
+- Property templates: right-click a folder and choose "Apply a property template to all notes", then pick one of your rules (for example "Tag: book"). Every note in the folder and its subfolders gets that rule's missing properties, and then its properties are sorted in the rule's order. This works whether or not the rule matches those notes. Existing values are never changed, properties the rule doesn't list stay after its own, and notes that already match are not rewritten. You're asked to confirm first.
+
 ## [0.0.50] - 2026-12-18
 
 ### Added

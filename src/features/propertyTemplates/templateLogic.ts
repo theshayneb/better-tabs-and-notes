@@ -37,10 +37,18 @@ const key = (name: string) => name.trim().toLowerCase();
  * first rule's properties first, then any new ones from later rules.
  */
 export function templateFor(rules: TemplateRule[], file: FileInfo): TemplateProperty[] {
+	return combinedTemplate(rules.filter(rule => ruleMatches({ type: rule.type, match: rule.match, icon: '' }, file)));
+}
+
+/** One rule's properties as a template, whatever notes it matches (for applying it to a folder by hand). */
+export function templateOfRule(rule: TemplateRule): TemplateProperty[] {
+	return combinedTemplate([rule]);
+}
+
+function combinedTemplate(rules: TemplateRule[]): TemplateProperty[] {
 	const seen = new Set<string>();
 	const result: TemplateProperty[] = [];
 	for (const rule of rules) {
-		if (!ruleMatches({ type: rule.type, match: rule.match, icon: '' }, file)) continue;
 		for (const property of rule.properties) {
 			const name = property.name.trim();
 			if (!name) continue;
@@ -238,4 +246,30 @@ export function propertiesFromNote(
 		kept.push(property.name);
 	}
 	return { properties, kept };
+}
+
+/**
+ * Add the template's missing properties and put the note's properties in its order (mutates it).
+ * Existing values are never changed. Returns how many were added and whether anything moved.
+ */
+export function applyTemplate(
+	frontmatter: Record<string, unknown>,
+	template: TemplateProperty[],
+	toValue: (property: TemplateProperty) => unknown,
+): { added: number; moved: boolean } {
+	const added = insertMissing(frontmatter, template, toValue);
+	const moved = sortProperties(frontmatter, template);
+	return { added, moved };
+}
+
+/** Whether applying the template would change the note at all (so unchanged notes aren't rewritten). */
+export function templateApplies(frontmatter: Record<string, unknown> | undefined, template: TemplateProperty[]): boolean {
+	return missingProperties(frontmatter, template).length > 0 || !isSorted(frontmatter, template);
+}
+
+/** A rule as a short label for picking it: "Tag: book (8 properties)". */
+export function ruleLabel(rule: TemplateRule, typeLabel: string, index: number): string {
+	const count = rule.properties.filter(p => p.name.trim()).length;
+	const match = rule.match.trim();
+	return `${match ? `${typeLabel}: ${match}` : `Rule ${index + 1}`} (${count} propert${count === 1 ? 'y' : 'ies'})`;
 }

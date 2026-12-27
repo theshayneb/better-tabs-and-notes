@@ -670,7 +670,7 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 
 		el.createDiv({
 			cls: 'setting-item-description btn-settings-note',
-			text: 'To set up a rule from a note that already has the properties you want, use its "fill from a note" button: it takes the note\'s property names in the note\'s order (not its values). Under a note\'s properties, "Insert missing properties" adds the ones its rules list that it doesn\'t have yet (existing ones are never changed) and "Reorder properties" puts them in the rules\' order, leaving any others after them. Every rule that matches a note counts, the first rule first. Right-click a folder to do either for all its notes.',
+			text: 'To set up a rule from a note that already has the properties you want, use its "fill from a note" button: it takes the note\'s property names in the note\'s order (not its values). Under a note\'s properties, "Insert missing properties" adds the ones its rules list that it doesn\'t have yet (existing ones are never changed) and "Reorder properties" puts them in the rules\' order, leaving any others after them. Every rule that matches a note counts, the first rule first. Right-click a folder to do either for all its notes, or choose "Apply a property template to all notes" there to pick one rule and apply it to every note in the folder (missing properties added, then sorted in its order), whether the rule matches them or not.',
 		});
 		new Setting(el).setName('Show the buttons under properties')
 			.addToggle(t => t.setValue(s.showButtons).onChange(v => { s.showButtons = v; void save(); }));

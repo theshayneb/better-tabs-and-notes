@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-	choicesFor, hiddenNames, insertMissing, moveChoicesIntoRules, optionsFor, isSorted, propertiesFromNote, missingProperties, sortProperties, templateFor, templateValue,
+	choicesFor, hiddenNames, insertMissing, moveChoicesIntoRules, optionsFor, isSorted, propertiesFromNote, applyTemplate, templateApplies, templateOfRule, ruleLabel, missingProperties, sortProperties, templateFor, templateValue,
 	type TemplateRule,
 } from '../src/features/propertyTemplates/templateLogic';
 import { mergeSettings } from '../src/settings';
@@ -167,5 +167,37 @@ describe('fill a rule from a note', () => {
 	it('a note without properties gives the rule\'s own list back', () => {
 		const existing = [{ name: 'a', value: '1' }];
 		expect(propertiesFromNote(existing, undefined)).toEqual({ properties: existing, kept: ['a'] });
+	});
+});
+
+describe('apply one template to a folder', () => {
+	const rule: TemplateRule = {
+		type: 'tag', match: 'book',
+		properties: [{ name: 'title', value: '' }, { name: 'author', value: '' }, { name: 'status', value: 'to read' }, { name: ' ', value: '' }],
+	};
+	const toValue = (p: { value: string }) => p.value || null;
+
+	it('uses the rule\'s properties whether or not it matches the note', () => {
+		expect(templateOfRule(rule).map(p => p.name)).toEqual(['title', 'author', 'status']);
+	});
+
+	it('adds the missing ones and sorts, keeping values and extra properties', () => {
+		const fm: Record<string, unknown> = { rating: 4, author: 'Herbert', title: 'Dune' };
+		const result = applyTemplate(fm, templateOfRule(rule), toValue);
+		expect(result).toEqual({ added: 1, moved: true });
+		expect(Object.keys(fm)).toEqual(['title', 'author', 'status', 'rating']);
+		expect(fm).toEqual({ title: 'Dune', author: 'Herbert', status: 'to read', rating: 4 });
+	});
+
+	it('knows when a note needs nothing, so it isn\'t rewritten', () => {
+		const template = templateOfRule(rule);
+		expect(templateApplies({ title: 'a', author: 'b', status: 'c', other: 1 }, template)).toBe(false);
+		expect(templateApplies({ author: 'b', title: 'a', status: 'c' }, template)).toBe(true);
+		expect(templateApplies(undefined, template)).toBe(true);
+	});
+
+	it('labels rules for the picker', () => {
+		expect(ruleLabel(rule, 'Tag', 0)).toBe('Tag: book (3 properties)');
+		expect(ruleLabel({ type: 'folder', match: '', properties: [{ name: 'a', value: '' }] }, 'Folder', 2)).toBe('Rule 3 (1 property)');
 	});
 });
