@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.0.52] - 2026-12-28
+
+### Fixed
+
+- "Run background tasks on this device" now stays off on a computer. Turning it off saved "false", which Obsidian's per-device storage throws away, so the switch went back to its default (on, for computers). It's now saved as "on"/"off". Turn it off once more on each computer where you want it off.
+
 ## [0.0.51] - 2026-12-27
 
 ### Added

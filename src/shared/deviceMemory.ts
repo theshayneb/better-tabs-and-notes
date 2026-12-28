@@ -15,12 +15,27 @@ export const OPEN_SECTIONS_KEY = `${PREFIX}open-settings-sections`;
 
 /** Whether automatic work (creating notes, repairing synced settings) runs here. On for desktop by default. */
 export function runsBackgroundTasks(app: App): boolean {
-	const stored: unknown = app.loadLocalStorage(BACKGROUND_KEY);
-	return typeof stored === 'boolean' ? stored : Platform.isDesktopApp;
+	return backgroundSetting(app.loadLocalStorage(BACKGROUND_KEY), Platform.isDesktopApp);
 }
 
 export function setRunsBackgroundTasks(app: App, on: boolean): void {
-	app.saveLocalStorage(BACKGROUND_KEY, on === Platform.isDesktopApp ? null : on);
+	app.saveLocalStorage(BACKGROUND_KEY, storedBackgroundSetting(on, Platform.isDesktopApp));
+}
+
+/** The switch as stored: 'on' or 'off', or an older true/false; anything else means the default. */
+export function backgroundSetting(stored: unknown, byDefault: boolean): boolean {
+	if (stored === 'on' || stored === true) return true;
+	if (stored === 'off' || stored === false) return false;
+	return byDefault;
+}
+
+/**
+ * What to store for the switch: nothing for the default, else 'on' or 'off'. Never a plain `false`:
+ * Obsidian's saveLocalStorage clears the entry for any falsy value, so "off" on a computer was lost
+ * and the switch came back on.
+ */
+export function storedBackgroundSetting(on: boolean, byDefault: boolean): 'on' | 'off' | null {
+	return on === byDefault ? null : on ? 'on' : 'off';
 }
 
 export function loadStrings(app: App, key: string): string[] | null {
