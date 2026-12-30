@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.0.55] - 2026-12-30
+
+### Fixed
+
+- Property templates: choosing a value for a blank `tags` or `aliases` property now saves a list, not text. Tags or aliases stored as text are kept when you choose another one, instead of being replaced.
+
 ## [0.0.54] - 2026-12-29
 
 ### Changed

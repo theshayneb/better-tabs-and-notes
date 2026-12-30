@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-	choicesFor, hiddenNames, insertMissing, moveChoicesIntoRules, optionsFor, isSorted, propertiesFromNote, applyTemplate, templateApplies, templateOfRule, ruleLabel, missingProperties, sortProperties, templateFor, templateValue,
+	choicesFor, hiddenNames, insertMissing, moveChoicesIntoRules, optionsFor, isSorted, pickedValues, pickValue, propertiesFromNote, applyTemplate, templateApplies, templateOfRule, ruleLabel, missingProperties, sortProperties, templateFor, templateValue,
 	type TemplateRule,
 } from '../src/features/propertyTemplates/templateLogic';
 import { mergeSettings } from '../src/settings';
@@ -199,5 +199,32 @@ describe('apply one template to a folder', () => {
 	it('labels rules for the picker', () => {
 		expect(ruleLabel(rule, 'Tag', 0)).toBe('Tag: book (3 properties)');
 		expect(ruleLabel({ type: 'folder', match: '', properties: [{ name: 'a', value: '' }] }, 'Folder', 2)).toBe('Rule 3 (1 property)');
+	});
+});
+
+describe('property templates: picking a value', () => {
+	it('makes a blank list property a list', () => {
+		for (const type of ['multitext', 'tags', 'aliases']) {
+			for (const blank of [undefined, null, '', []]) expect(pickValue(blank, 'idea', type)).toEqual(['idea']);
+		}
+	});
+
+	it('adds to and takes out of a list, whatever its type', () => {
+		expect(pickValue(['a'], 'b', 'tags')).toEqual(['a', 'b']);
+		expect(pickValue(['a', 'b'], 'b', undefined)).toEqual(['a']);
+		expect(pickValue(['a'], 'b', 'text')).toEqual(['a', 'b']);
+	});
+
+	it('keeps tags and aliases stored as text', () => {
+		expect(pickValue('a, b c', 'd', 'tags')).toEqual(['a', 'b', 'c', 'd']);
+		expect(pickValue('One name, Two', 'Three', 'aliases')).toEqual(['One name', 'Two', 'Three']);
+		expect(pickValue('10,000 Maniacs', 'X', 'multitext')).toEqual(['10,000 Maniacs', 'X']);
+		expect(pickedValues('a, b', 'tags')).toEqual(new Set(['a', 'b']));
+	});
+
+	it('replaces a single value', () => {
+		expect(pickValue('pending', 'started', 'text')).toBe('started');
+		expect(pickValue(null, 'started', undefined)).toBe('started');
+		expect(pickedValues('pending', 'text')).toEqual(new Set(['pending']));
 	});
 });

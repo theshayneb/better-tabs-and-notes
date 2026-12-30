@@ -9,7 +9,7 @@ import { Feature } from '../../feature';
 import type { PropertyTemplateSettings } from '../../settings';
 import { confirm } from '../../shared/confirm';
 import {
-	applyTemplate, hiddenNames, optionsFor, insertMissing, isSorted, missingProperties, ruleLabel, sortProperties, templateApplies,
+	applyTemplate, hiddenNames, optionsFor, insertMissing, isSorted, missingProperties, pickedValues, pickValue, ruleLabel, sortProperties, templateApplies,
 	templateFor, templateOfRule, templateValue, type TemplateProperty, type TemplateRule,
 } from './templateLogic';
 
@@ -353,13 +353,12 @@ export class PropertyTemplatesFeature extends Feature {
 		const fm = this.app.metadataCache.getFileCache(file)?.frontmatter ?? {};
 		const key = Object.keys(fm).find(k => k.toLowerCase() === name.toLowerCase()) ?? name;
 		const current: unknown = fm[key];
-		const list = Array.isArray(current) || this.propertyType(key) === 'multitext';
-		const items = (Array.isArray(current) ? current : current == null || current === '' ? [] : [current]).map(String);
-		const chosen = new Set(list ? items : [typeof current === 'string' ? current : '']);
+		const type = this.propertyType(key);
+		const chosen = pickedValues(current, type);
 		const menu = new Menu();
 		for (const option of options) {
 			menu.addItem(item => item.setTitle(option).setChecked(chosen.has(option)).onClick(() => {
-				const next = list ? (chosen.has(option) ? items.filter(i => i !== option) : [...items, option]) : option;
+				const next = pickValue(current, option, type);
 				void this.app.fileManager.processFrontMatter(file, (data: Record<string, unknown>) => {
 					const actual = Object.keys(data).find(k => k.toLowerCase() === name.toLowerCase()) ?? key;
 					data[actual] = next;

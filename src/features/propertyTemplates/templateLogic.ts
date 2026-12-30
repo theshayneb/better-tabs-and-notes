@@ -190,6 +190,36 @@ export function moveChoicesIntoRules(rules: TemplateRule[], choices: PropertyCho
 	return choices.filter(c => !listed.has(key(c.property)));
 }
 
+/** Property types (as Obsidian names them) whose value is a list. */
+const LIST_TYPES = new Set(['multitext', 'tags', 'aliases']);
+
+/** A list property's items. Obsidian also reads text as tags (split on commas and spaces) or aliases (commas). */
+function listItems(current: unknown, type: string | undefined): string[] {
+	if (Array.isArray(current)) return current.filter(i => i != null && i !== '').map(String);
+	if (typeof current === 'number' || typeof current === 'boolean') return [String(current)];
+	if (typeof current !== 'string' || !current.trim()) return [];
+	if (type === 'tags') return current.split(/[\s,]+/).filter(Boolean);
+	if (type === 'aliases') return current.split(',').map(s => s.trim()).filter(Boolean);
+	return [current];
+}
+
+/** The values to pick from that a property has now. */
+export function pickedValues(current: unknown, type: string | undefined): Set<string> {
+	if (Array.isArray(current) || LIST_TYPES.has(type ?? '')) return new Set(listItems(current, type));
+	return new Set(typeof current === 'string' ? [current] : []);
+}
+
+/**
+ * The property's value after picking an option: added to or taken out of a
+ * list, or in place of a single value. A blank property of a list type
+ * becomes a list, so picking a value never changes a property's type.
+ */
+export function pickValue(current: unknown, option: string, type: string | undefined): string | string[] {
+	if (!Array.isArray(current) && !LIST_TYPES.has(type ?? '')) return option;
+	const items = listItems(current, type);
+	return items.includes(option) ? items.filter(i => i !== option) : [...items, option];
+}
+
 /**
  * Turn a template's default value into a property value for the property's
  * type (as Obsidian has it registered): lists split on commas, numbers and
