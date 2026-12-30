@@ -32,11 +32,11 @@ pinned tabs).
 
 ## Start page per device
 
-At the top of the settings, *When Obsidian opens on this device* picks what
-opens at startup on that device only (it isn't synced): just the tabs from
-last time, the home tab, today's pinned daily note, or a specific note,
-optionally closing the other tabs. Left on *Same as other devices*, the
-synced "open on start" settings of the home tab and pinned daily note apply.
+*Start page* (under *When Obsidian opens* in the settings) picks what opens at
+startup on every device: just the tabs from last time, the home tab or today's
+pinned daily note. *Start page on this device*, at the top, overrides it on that
+device only (it isn't synced). It can also open a specific note, and optionally
+close the other tabs.
 
 ## Several devices and Obsidian Sync
 
@@ -62,7 +62,8 @@ now and then:
 ## Moving over from the original plugins
 
 1. Install and enable Better Tabs and Notes.
-2. In its settings, click **Import** under *Import from the original plugins*.
+2. In its settings, open *Import from older plugins* (under *Advanced*) and
+   click **Import** beside *Import from the original plugins*.
    It reads the originals' settings from `.obsidian/plugins/*/data.json`.
 3. Turn the original plugins off. Running both versions of a feature at the
    same time makes them fight over the same tabs.

@@ -976,46 +976,98 @@
 	opacity: 0.5;
 }
 
-.btn-settings-section {
-	border-top: 1px solid var(--background-modifier-border);
+/*
+ * Headings fold the settings under them. What's inside a heading lines up with
+ * the heading's text, one step further in per level. Obsidian pads headings but
+ * not the rows under them, so its padding is taken off.
+ */
+.vertical-tab-content .setting-item.setting-item-heading.btn-settings-heading {
+	padding: var(--size-4-1) 0;
+	margin: var(--size-4-3) 0 var(--size-4-2);
 }
 
-.btn-settings-summary {
+.vertical-tab-content .setting-item.setting-item-heading.btn-settings-heading.is-nested {
+	margin-top: var(--size-4-1);
+}
+
+.vertical-tab-content .setting-item.setting-item-heading.btn-settings-heading.is-collapsed {
+	margin-bottom: 0;
+}
+
+.btn-settings-heading .setting-item-info {
+	cursor: pointer;
+	user-select: none;
+}
+
+.btn-settings-heading .setting-item-info:focus-visible {
+	box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+	border-radius: var(--radius-s);
+}
+
+.btn-settings-heading .setting-item-name {
 	display: flex;
 	align-items: center;
 	gap: var(--size-4-2);
-	padding: var(--size-4-3) 0;
-	cursor: var(--cursor);
-	font-weight: var(--font-semibold);
-	font-size: var(--font-ui-medium);
 }
 
-.btn-settings-summary-name {
-	flex: 1;
+.btn-settings-heading.is-nested .setting-item-name {
+	font-size: var(--font-ui-small);
 }
 
-.btn-settings-summary-state {
-	font-weight: var(--font-normal);
+.btn-settings-heading .setting-item-description {
 	font-size: var(--font-ui-smaller);
-	color: var(--text-faint);
+	padding-inline-start: calc(var(--icon-s) + var(--size-4-2));
 }
 
-.btn-settings-summary-state.is-on {
-	color: var(--text-accent);
+/* In line with the switches of the settings below it. */
+.btn-settings-heading .setting-item-control {
+	padding-inline-start: var(--size-4-2);
+	padding-inline-end: var(--size-4-4);
 }
 
-.btn-settings-section-body {
-	padding-bottom: var(--size-4-3);
+.btn-settings-chevron {
+	display: inline-flex;
+	flex: none;
+	color: var(--text-muted);
+	transition: transform 120ms ease;
 }
 
-.btn-settings-section-body > .setting-item:first-child {
-	border-top: none;
+.btn-settings-chevron svg {
+	width: var(--icon-s);
+	height: var(--icon-s);
 }
 
-.btn-settings-group {
-	padding-left: var(--size-4-4);
-	border-left: 2px solid var(--background-modifier-border);
-	margin-bottom: var(--size-4-4);
+.btn-settings-heading.is-collapsed .btn-settings-chevron {
+	transform: rotate(-90deg);
+}
+
+.btn-settings-state {
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-normal);
+	color: var(--text-muted);
+}
+
+.btn-settings-body {
+	margin-inline-start: calc(var(--icon-s) + var(--size-4-2));
+}
+
+/* Phones: less room, so a smaller step, and a feature's switch stays beside its name. */
+.is-phone .btn-settings-body {
+	margin-inline-start: var(--size-4-2);
+}
+
+.is-phone .btn-settings-heading {
+	flex-direction: row;
+	align-items: center;
+}
+
+.is-phone .btn-settings-heading .setting-item-control {
+	width: auto;
+}
+
+.btn-settings-buttons {
+	display: flex;
+	gap: var(--size-4-2);
 }
 
 .btn-settings-warning {

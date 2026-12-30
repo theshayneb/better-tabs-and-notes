@@ -1,6 +1,6 @@
 {
   "name": "better-tabs-and-notes",
-  "version": "0.0.53",
+  "version": "0.0.54",
   "description": "Home tab, smarter tab opening, one-tab-per-note, edit mode button, pinned daily note and pinned tab icons in one Obsidian plugin.",
   "main": "main.js",
   "scripts": {
@@ -34,6 +34,7 @@
     "eslint": "^9.39.5",
     "eslint-plugin-obsidianmd": "^0.1.9",
     "globals": "^17.13.0",
+    "jsdom": "^25.0.1",
     "obsidian": "^1.12.3",
     "stylelint": "^17.16.0",
     "tslib": "^2.8.1",

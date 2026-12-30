@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.0.54] - 2026-12-29
+
+### Changed
+
+- The settings page is easier to find your way around. Features are in groups (Tabs, Notes within reach, Reading and editing, Properties, Tidying up, Commands), each with its on/off switch beside its name. Every heading folds, and what's folded is remembered on each device.
+- Settings you rarely need are under "More" inside their feature, such as the home tab's logo and title.
+- One "Start page" setting replaces the separate "open on start" switches of the home tab and pinned daily note. Your choice carries over.
+- Everything that applies to one device is together under "This device", including turning features off there.
+- The switches for ribbon buttons are together under "Ribbon buttons", and the imports from older plugins are under "Advanced".
+
+### Removed
+
+- "Focus tabs opened with ctrl or middle click". It was the same switch as "Always focus new tabs" in Obsidian's own Editor settings, which keeps its value.
+
 ## [0.0.53] - 2026-12-29
 
 ### Changed

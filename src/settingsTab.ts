@@ -1,11 +1,11 @@
 import { App, Notice, Platform, PluginSettingTab, Setting, setIcon } from 'obsidian';
 import type BetterTabsPlugin from './main';
 import {
-	DEFAULT_SETTINGS, FEATURE_IDS, MOD_CLICK_BEHAVIORS, NEW_TAB_GROUP_PLACEMENTS, NEW_TAB_PLACEMENTS,
-	type ColorChoice, type EditMode, type FeatureId, type FontChoice, type LogoType, type TabSettings,
+	DEFAULT_SETTINGS, MOD_CLICK_BEHAVIORS, NEW_TAB_GROUP_PLACEMENTS, NEW_TAB_PLACEMENTS,
+	type ColorChoice, type EditMode, type FeatureId, type FontChoice, type LogoType, type PluginSettings, type TabSettings,
 } from './settings';
 import { LEGACY_PLUGINS, importLegacySettings } from './legacyImport';
-import { BULK_MODE_KEY, CLEANER_RECORD_KEY, OPEN_SECTIONS_KEY, loadStrings, recentIcons, rememberIcon, runsBackgroundTasks, saveStrings, setRunsBackgroundTasks } from './shared/deviceMemory';
+import { BULK_MODE_KEY, CLEANER_RECORD_KEY, FOLDED_SETTINGS_KEY, recentIcons, rememberIcon, runsBackgroundTasks, setRunsBackgroundTasks } from './shared/deviceMemory';
 import { FOCUS_NEW_TABS, START_PAGES, type DeviceStartupSettings, type DeviceTabSettings } from './shared/deviceSettings';
 import { FilePickerModal, FolderPickerModal, IconPickerModal, PatternEditorModal, TagPickerModal } from './features/pinnedIcons/modals';
 import { DEFAULT_LINK_ICON_RULES, cleanRules } from './features/linkIcons/linkIconRules';
@@ -21,7 +21,8 @@ import { cleanIds, describeHidden, matchNames, searchCommands, type CommandFilte
 /** How many commands the "All commands" list shows at once. */
 const MAX_COMMANDS_SHOWN = 50;
 
-const FEATURE_INFO: Record<FeatureId, { name: string; desc: string }> = {
+/** `short` is what the closed heading shows when `desc` is too long for it; `desc` is then shown inside. */
+const FEATURE_INFO: Record<FeatureId, { name: string; desc: string; short?: string }> = {
 	homeTab: {
 		name: 'Home tab',
 		desc: 'A start page with a search bar, bookmarks and recent files that replaces empty new tabs.',
@@ -60,22 +61,27 @@ const FEATURE_INFO: Record<FeatureId, { name: string; desc: string }> = {
 	},
 	frontmatterLinks: {
 		name: 'Links in properties',
+		short: 'Make every link in a property work, and count it as a backlink.',
 		desc: 'When a property holds several links, or a link with other text, show each link separately and make it work, and count it as a backlink.',
 	},
 	nestedProperties: {
 		name: 'Nested properties',
+		short: 'Show properties inside other properties as a collapsible tree.',
 		desc: 'Show properties that contain other properties or lists as a collapsible tree in the properties panel, and edit them there.',
 	},
 	hideCommands: {
 		name: 'Hide commands',
+		short: 'Hide commands from the command palette.',
 		desc: 'Hide commands from the command palette. Hidden commands still run from hotkeys, buttons, macros and other plugins.',
 	},
 	linkIcons: {
 		name: 'Link icons',
+		short: 'An icon before links to PDFs, images, audio and other files.',
 		desc: 'Show an icon before links to files that aren\'t notes, like PDFs, images or audio, chosen by the file type.',
 	},
 	propertyTemplates: {
 		name: 'Property templates',
+		short: 'Sets of properties for notes in a folder, with a tag or with a matching name.',
 		desc: 'Give notes in a folder, with a tag or with a matching name a set of properties in a set order, and give properties a list of values to pick from.',
 	},
 	pinnedNotes: {
@@ -84,31 +90,55 @@ const FEATURE_INFO: Record<FeatureId, { name: string; desc: string }> = {
 	},
 	taskSweeper: {
 		name: 'Task sweeper',
+		short: 'Move completed tasks to the bottom of the note.',
 		desc: 'Move completed tasks, with their subtasks, to a "Done" section at the bottom of the note, dated. Run "Sweep completed tasks to bottom of note", or sweep automatically when you check a task off.',
 	},
 	floatingNote: {
 		name: 'Floating note',
+		short: 'One note in a small window that floats over other apps. Desktop only.',
 		desc: 'One note in its own small window that floats over other apps. A shortcut that works from any app (Alt+P) shows and hides it; pin it on top, fade it, or pick another note. Desktop only.',
 	},
 	emptyTrash: {
 		name: 'Empty trash',
+		short: 'Permanently delete everything in Obsidian\'s .trash folder. It always asks first.',
 		desc: 'Permanently delete everything in Obsidian\'s .trash folder, with the button below or the command "Empty the .trash folder". It always asks first.',
 	},
 	duplicateNotes: {
 		name: 'Duplicate notes',
+		short: 'Find notes with the same or nearly the same name.',
 		desc: 'Find notes with the same name apart from a number at the end ("Note to self 1", "Note to self 2"), case or punctuation, or nearly the same name, in any folder. Run "Show duplicate notes", or add a "Duplicate names" view to a base to look only at the notes it finds.',
 	},
 	clickEdit: {
 		name: 'Click to edit',
+		short: 'Double-click a note in reading view to edit it, and press Escape to go back.',
 		desc: 'Double-click a note in reading view to edit it, with the cursor near where you clicked, and press Escape to go back to reading view.',
 	},
 	brokenLinks: {
 		name: 'Broken links',
+		short: 'Find links to notes that don\'t exist and fix them.',
 		desc: 'Find links to notes that don\'t exist and point all of them to the right note in one step, and see every alias a note is linked with. Use the ribbon button or "Open broken links".',
 	},
 };
 
+/** The features on the settings page, in the groups they're shown in. */
+export const FEATURE_GROUPS: { name: string; ids: FeatureId[] }[] = [
+	{ name: 'Tabs', ids: ['tabs', 'homeTab', 'pinnedIcons'] },
+	{ name: 'Notes within reach', ids: ['dailyNote', 'pinnedNotes', 'floatingNote'] },
+	{ name: 'Reading and editing', ids: ['clickEdit', 'editMode', 'scrollButtons', 'linkIcons'] },
+	{ name: 'Properties', ids: ['propertyTemplates', 'nestedProperties', 'frontmatterLinks', 'frontmatterCleaner', 'bulkProperties'] },
+	{ name: 'Tidying up', ids: ['taskSweeper', 'brokenLinks', 'duplicateNotes', 'tagRename', 'emptyTrash'] },
+	{ name: 'Commands', ids: ['hideCommands'] },
+];
+
+/** The start page for every device, from the home tab's and the daily note's "open on start" settings. */
+type SharedStartPage = 'nothing' | 'home' | 'daily' | 'both';
+
 const COLOR_OPTIONS: Record<ColorChoice, string> = { default: 'Theme default', accent: 'Accent color', custom: 'Custom' };
+
+/** Features, their "More" and the groups used once in a while start closed; everything else open. */
+function startsClosed(key: string): boolean {
+	return /^feature\/[^/]+(\/more)?$/.test(key) || ['device/tabs', 'device/features', 'ribbon', 'imports'].includes(key);
+}
 
 export class BetterTabsSettingTab extends PluginSettingTab {
 	// Hide commands: kept across redraws.
@@ -116,6 +146,8 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 	private commandFilter: CommandFilter = 'all';
 	private bulkText = '';
 	private bulkReport = '';
+	/** Folds or unfolds every heading now on the page. */
+	private pwHeadings: { key: string; show: (open: boolean) => void }[] = [];
 
 	constructor(app: App, private plugin: BetterTabsPlugin) {
 		super(app, plugin);
@@ -138,76 +170,84 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 		if (stillOn.length > 0) {
 			containerEl.createDiv({
 				cls: 'btn-settings-warning',
-				text: `Still turned on: ${stillOn.join(', ')}. Import their settings below, then turn them off in Community plugins; running both versions makes them fight over the same tabs.`,
+				text: `Still turned on: ${stillOn.join(', ')}. Import their settings under "Import from older plugins" at the bottom, then turn them off in Community plugins; running both versions makes them fight over the same tabs.`,
 			});
 		}
 
-		new Setting(containerEl)
-			.setName('Import from the original plugins')
-			// eslint-disable-next-line obsidianmd/ui/sentence-case -- names of other plugins and apps are proper nouns
-			.setDesc('Copy settings from Home tab, Open Tab Settings, Mononote, Edit mode switch, Pinned Daily Notes, Pinned Tabs Customizer, Scroll to Top, Frontmatter Cleaner, Multi Properties and Nested Properties if they are still installed. Turn the originals off afterwards so they don\'t fight with this plugin.')
-			.addButton(btn => btn.setButtonText('Import').onClick(async () => {
-				const imported = await importLegacySettings(this.app, this.plugin.settings);
-				if (imported.length === 0) {
-					new Notice('No settings from the original plugins were found.');
-					return;
-				}
-				await this.plugin.saveSettings();
-				for (const feature of Object.values(this.plugin.features)) {
-					if (feature.isLoaded) feature.onSettingsChange();
-				}
-				new Notice(`Imported settings from: ${imported.join(', ')}.`);
-				this.redraw();
-			}));
+		this.pwHeadings = [];
+		const buttons = containerEl.createDiv({ cls: 'btn-settings-buttons' });
+		buttons.createEl('button', { text: 'Expand all' }).addEventListener('click', () => this.setAllOpen(true));
+		buttons.createEl('button', { text: 'Collapse all' }).addEventListener('click', () => this.setAllOpen(false));
 
-		this.renderDeviceStartup(containerEl);
+		this.renderThisDevice(this.heading(containerEl, 'device', 'This device', { desc: 'Not synced, so each device can be set differently.' }));
+		this.renderSharedStartup(this.heading(containerEl, 'startup', 'When Obsidian opens'));
 
-		new Setting(containerEl).setName('Features').setHeading()
-			.setDesc('Click a feature to show or hide its settings.')
-			.addExtraButton(b => b.setIcon('chevrons-up-down').setTooltip('Expand all').onClick(() => this.setAllSectionsOpen(true)))
-			.addExtraButton(b => b.setIcon('chevrons-down-up').setTooltip('Collapse all').onClick(() => this.setAllSectionsOpen(false)));
-		this.section('homeTab', el => this.renderHomeTab(el));
-		this.section('tabs', el => this.renderTabs(el));
-		this.section('editMode', el => this.renderEditMode(el));
-		this.section('dailyNote', el => this.renderDailyNote(el));
-		this.section('pinnedIcons', el => this.renderPinnedIcons(el));
-		this.section('scrollButtons', el => this.renderScrollButtons(el));
-		this.section('frontmatterCleaner', el => this.renderFrontmatterCleaner(el));
-		this.section('bulkProperties', el => this.renderBulkProperties(el));
-		this.section('tagRename', el => el.createDiv({
-			cls: 'setting-item-description btn-settings-note',
-			text: 'Right-click a tag in the tags view, in reading view or in the editor and choose "Rename" or "Merge into another tag", or use the commands "Rename a tag" and "Merge a tag into another". Subtags are renamed too, in note text and in the tags property.',
-		}));
-		this.section('frontmatterLinks', el => el.createDiv({
-			cls: 'setting-item-description btn-settings-note',
-			text: 'Click a link to open it (ctrl/cmd-click or middle-click for a new tab), hover it to preview, and click the text around the links to edit the value.',
-		}));
-		this.section('nestedProperties', el => this.renderNestedProperties(el));
-		this.section('hideCommands', el => this.renderHideCommands(el));
-		this.section('linkIcons', el => this.renderLinkIcons(el));
-		this.section('propertyTemplates', el => this.renderPropertyTemplates(el));
-		this.section('pinnedNotes', el => this.renderPinnedNotes(el));
-		this.section('taskSweeper', el => this.renderTaskSweeper(el));
-		this.section('floatingNote', el => this.renderFloatingNote(el));
-		this.section('clickEdit', el => this.renderClickEdit(el));
-		this.section('brokenLinks', el => {
-			const s = this.plugin.settings.brokenLinks;
-			new Setting(el).setName('Show the aliases panel')
-				.setDesc('A panel in the right sidebar with the active note\'s aliases: the ones in its aliases property and the ones used in links to it.')
-				.addToggle(t => t.setValue(s.showAliasesPanel).onChange(v => { s.showAliasesPanel = v; void this.save('brokenLinks'); }));
-			const ignored = s.ignoredTargets.length + s.ignoredSuggestions.length;
-			if (ignored) el.createDiv({ cls: 'setting-item-description btn-settings-note', text: `${ignored} ignored in the broken links view (restore them with its "Ignored" button).` });
-		});
-		this.section('emptyTrash', el => this.renderEmptyTrash(el));
-		this.section('duplicateNotes', el => {
-			const ignored = this.plugin.settings.duplicateNotes.ignored.length;
-			new Setting(el).setName('Duplicate notes dashboard')
-				.setDesc(ignored ? `${ignored} group${ignored === 1 ? '' : 's'} marked as not duplicates.` : 'Opens in a new tab.')
-				.addButton(b => b.setButtonText('Open').onClick(() => void this.plugin.features.duplicateNotes.openDashboard()));
-		});
+		const render: Record<FeatureId, (el: HTMLElement, more: HTMLElement) => void> = {
+			homeTab: (el, more) => this.renderHomeTab(el, more),
+			tabs: (el, more) => this.renderTabs(el, more),
+			editMode: el => this.renderEditMode(el),
+			dailyNote: el => this.renderDailyNote(el),
+			pinnedIcons: (el, more) => this.renderPinnedIcons(el, more),
+			scrollButtons: (el, more) => this.renderScrollButtons(el, more),
+			frontmatterCleaner: (el, more) => this.renderFrontmatterCleaner(el, more),
+			bulkProperties: (el, more) => this.renderBulkProperties(el, more),
+			tagRename: el => this.note(el, 'Right-click a tag in the tags view, in reading view or in the editor and choose "Rename" or "Merge into another tag", or use the commands "Rename a tag" and "Merge a tag into another". Subtags are renamed too, in note text and in the tags property.'),
+			frontmatterLinks: el => this.note(el, 'Click a link to open it (ctrl/cmd-click or middle-click for a new tab), hover it to preview, and click the text around the links to edit the value.'),
+			nestedProperties: el => this.renderNestedProperties(el),
+			hideCommands: el => this.renderHideCommands(el),
+			linkIcons: el => this.renderLinkIcons(el),
+			propertyTemplates: el => this.renderPropertyTemplates(el),
+			pinnedNotes: el => this.renderPinnedNotes(el),
+			taskSweeper: el => this.renderTaskSweeper(el),
+			floatingNote: el => this.renderFloatingNote(el),
+			clickEdit: (el, more) => this.renderClickEdit(el, more),
+			brokenLinks: el => this.renderBrokenLinks(el),
+			emptyTrash: el => this.renderEmptyTrash(el),
+			duplicateNotes: el => this.renderDuplicateNotes(el),
+		};
+		for (const group of FEATURE_GROUPS) {
+			const body = this.heading(containerEl, `group/${group.name}`, group.name);
+			for (const id of group.ids) this.section(body, id, render[id]);
+			if (group.name === 'Commands') {
+				this.renderRibbonButtons(this.heading(body, 'ribbon', 'Ribbon buttons', { level: 2, desc: 'Which buttons this plugin adds to the ribbon.' }));
+			}
+		}
+
+		const advanced = this.heading(containerEl, 'advanced', 'Advanced');
+		this.renderImports(this.heading(advanced, 'imports', 'Import from older plugins', { level: 2, desc: 'One-time jobs, for moving over from the plugins this one replaces.' }));
 	}
 
-	/** The start page for this device only, overriding the synced "open on start" settings. */
+	/** A line of explanation. */
+	private note(el: HTMLElement, text: string): void {
+		el.createDiv({ cls: 'setting-item-description btn-settings-note', text });
+	}
+
+	/** What's set for this device only: background tasks, start page, tab choices and features. */
+	private renderThisDevice(el: HTMLElement): void {
+		new Setting(el).setName('Run background tasks on this device')
+			.setDesc('Creates today\'s daily note on its own (at midnight and at startup) and repairs synced settings that another device rolled back, after Obsidian Sync has settled. Leave it on for the one device that is always on and syncing. Elsewhere today\'s note is only created when you ask for it. Default: on for desktop, off for phones and tablets.')
+			.addToggle(t => t.setValue(runsBackgroundTasks(this.app)).onChange(v => setRunsBackgroundTasks(this.app, v)));
+		this.renderDeviceStartup(el);
+
+		const tabsEl = this.heading(el, 'device/tabs', 'Tabs on this device', { level: 2, desc: 'Only if this device should differ from the others.' });
+		if (this.plugin.isFeatureActive('tabs')) this.renderDeviceTabSettings(tabsEl);
+		else this.note(tabsEl, 'These need tab behaviour, which is off.');
+
+		const { plugin } = this;
+		const featuresEl = this.heading(el, 'device/features', 'Features on this device', { level: 2, desc: 'Turn a feature off here and keep it on your other devices.' });
+		for (const id of FEATURE_GROUPS.flatMap(group => group.ids)) {
+			const on = plugin.settings.features[id];
+			const setting = new Setting(featuresEl).setName(FEATURE_INFO[id].name)
+				.setDisabled(!on)
+				.addToggle(t => t.setValue(plugin.isFeatureActive(id)).setDisabled(!on).onChange(value => {
+					plugin.setDisabledOnDevice(id, !value);
+					this.redraw();
+				}));
+			if (!on) setting.setDesc('Off on every device.');
+		}
+	}
+
+	/** The start page for this device only, overriding the shared one. */
 	private renderDeviceStartup(el: HTMLElement): void {
 		const startup = this.plugin.getDeviceStartup();
 		const SHARED = '';
@@ -216,16 +256,8 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 			this.redraw();
 		};
 
-		new Setting(el).setName('This device').setHeading()
-			.setDesc('Not synced, so each device can be set differently.');
-		new Setting(el).setName('Run background tasks on this device')
-			.setDesc('Creates today\'s daily note on its own (at midnight and at startup) and repairs synced settings that another device rolled back, after Obsidian Sync has settled. Leave it on for the one device that is always on and syncing. Elsewhere today\'s note is only created when you ask for it. Default: on for desktop, off for phones and tablets.')
-			.addToggle(t => t.setValue(runsBackgroundTasks(this.app)).onChange(v => setRunsBackgroundTasks(this.app, v)));
-
-		new Setting(el).setName('When Obsidian opens on this device').setHeading()
-			.setDesc('Not synced, so each device can start differently.');
-		new Setting(el).setName('Start page')
-			.setDesc('Leave on "same as other devices" to use the "open on start" settings of the home tab and pinned daily note below.')
+		new Setting(el).setName('Start page on this device')
+			.setDesc('What opens when Obsidian starts. Leave on "same as other devices" to use the start page below.')
 			.addDropdown(dd => dd
 				.addOptions({ [SHARED]: 'Same as other devices', ...START_PAGES })
 				.setValue(startup.page ?? SHARED)
@@ -244,61 +276,229 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 		}
 	}
 
-	/** Heading, on/off toggles, and the feature's own settings when it's on. */
-	/** Feature sections unfolded on this device (local storage, so folding never touches data.json). */
-	private openSections(): Set<string> {
-		return new Set(loadStrings(this.app, OPEN_SECTIONS_KEY) ?? []);
+	/**
+	 * The start page for every device without its own. Stored as before, as the home tab's and the daily
+	 * note's "open on start", so devices on an older version keep working.
+	 */
+	private renderSharedStartup(el: HTMLElement): void {
+		const { homeTab, dailyNote } = this.plugin.settings;
+		const page: SharedStartPage = homeTab.openOnStart
+			? dailyNote.openOnStart ? 'both' : 'home'
+			: dailyNote.openOnStart ? 'daily' : 'nothing';
+		const options: Partial<Record<SharedStartPage, string>> = { nothing: START_PAGES.nothing, home: START_PAGES.home, daily: START_PAGES.daily };
+		// Only from the two separate switches of older versions.
+		if (page === 'both') options.both = 'Home tab, then the daily note';
+
+		const off = (['homeTab', 'dailyNote'] as const)
+			.filter(id => this.plugin.settings[id].openOnStart && !this.plugin.isFeatureActive(id))
+			.map(id => `${FEATURE_INFO[id].name} is off here, so it won't open.`);
+		new Setting(el).setName('Start page')
+			.setDesc(['For every device, unless a device has its own above.', ...off].join(' '))
+			.addDropdown(dd => dd.addOptions(options).setValue(page).onChange(async v => {
+				homeTab.openOnStart = v === 'home' || v === 'both';
+				dailyNote.openOnStart = v === 'daily' || v === 'both';
+				await this.plugin.saveSettings();
+				this.redraw();
+			}));
+		if (homeTab.openOnStart) {
+			new Setting(el).setName('Close other tabs on start')
+				.setDesc('Leaves only the home tab and pinned tabs open.')
+				.addToggle(t => t.setValue(homeTab.closePreviousSessionTabs).onChange(v => { homeTab.closePreviousSessionTabs = v; void this.save('homeTab'); }));
+		}
 	}
 
-	private setSectionOpen(id: FeatureId, open: boolean): void {
-		const ids = this.openSections();
-		if (open) ids.add(id);
-		else ids.delete(id);
-		saveStrings(this.app, OPEN_SECTIONS_KEY, ids.size ? [...ids] : null);
+	/** The ribbon buttons of the features that are on. */
+	private renderRibbonButtons(el: HTMLElement): void {
+		const { dailyNote, frontmatterCleaner, pinnedNotes } = this.plugin.settings;
+		if (this.plugin.isFeatureActive('dailyNote')) {
+			new Setting(el).setName('Daily note')
+				.addToggle(t => t.setValue(dailyNote.showRibbonIcon).onChange(v => { dailyNote.showRibbonIcon = v; void this.save('dailyNote'); }));
+		}
+		if (this.plugin.isFeatureActive('frontmatterCleaner')) {
+			new Setting(el).setName('Frontmatter cleaner')
+				.addToggle(t => t.setValue(frontmatterCleaner.showRibbonIcon).onChange(v => { frontmatterCleaner.showRibbonIcon = v; void this.save('frontmatterCleaner'); }));
+		}
+		if (this.plugin.isFeatureActive('pinnedNotes')) this.renderPinnedNotesButton(el, pinnedNotes);
+		if (!el.childElementCount) this.note(el, 'The features with a ribbon button you can hide are off.');
 	}
 
-	/** Expand or collapse every feature section. */
-	private setAllSectionsOpen(open: boolean): void {
-		saveStrings(this.app, OPEN_SECTIONS_KEY, open ? [...FEATURE_IDS] : null);
-		this.containerEl.querySelectorAll<HTMLDetailsElement>('details.btn-settings-section').forEach(d => { d.open = open; });
+	private renderPinnedNotesButton(el: HTMLElement, s: PluginSettings['pinnedNotes']): void {
+		new Setting(el).setName('Pinned notes menu')
+			.setDesc('One ribbon button that opens a menu of all pinned notes, with dividers as separators.')
+			.addToggle(t => t.setValue(s.showMenuButton).onChange(v => { s.showMenuButton = v; void this.save('pinnedNotes', true); }));
+		if (s.showMenuButton) {
+			const menuIcon = new Setting(el).setName('Menu button icon').setDesc('Any icon name from lucide.dev that Obsidian includes.');
+			const preview = menuIcon.controlEl.createSpan({ cls: 'btn-pn-icon-preview' });
+			const setMenuIcon = (value: string) => {
+				s.menuIcon = value.trim() || DEFAULT_MENU_ICON;
+				renderNoteIcon(preview, s.menuIcon);
+				void this.save('pinnedNotes');
+			};
+			renderNoteIcon(preview, s.menuIcon);
+			menuIcon.addText(t => {
+				t.setPlaceholder(DEFAULT_MENU_ICON).setValue(s.menuIcon).onChange(setMenuIcon);
+				new IconSuggest(this.app, t.inputEl, setMenuIcon);
+			});
+		}
 	}
 
-	/** A feature's settings, folded away under its name (and whether it's on) until clicked. */
-	private section(id: FeatureId, render: (el: HTMLElement) => void): void {
+	/** One-time imports from the plugins this one replaces. */
+	private renderImports(el: HTMLElement): void {
+		new Setting(el)
+			.setName('Import from the original plugins')
+			// eslint-disable-next-line obsidianmd/ui/sentence-case -- names of other plugins and apps are proper nouns
+			.setDesc('Copy settings from Home tab, Open Tab Settings, Mononote, Edit mode switch, Pinned Daily Notes, Pinned Tabs Customizer, Scroll to Top, Frontmatter Cleaner, Multi Properties and Nested Properties if they are still installed. Turn the originals off afterwards so they don\'t fight with this plugin.')
+			.addButton(btn => btn.setButtonText('Import').onClick(async () => {
+				const imported = await importLegacySettings(this.app, this.plugin.settings);
+				if (imported.length === 0) {
+					new Notice('No settings from the original plugins were found.');
+					return;
+				}
+				await this.plugin.saveSettings();
+				for (const feature of Object.values(this.plugin.features)) {
+					if (feature.isLoaded) feature.onSettingsChange();
+				}
+				new Notice(`Imported settings from: ${imported.join(', ')}.`);
+				this.redraw();
+			}));
+		if (!this.plugin.isFeatureActive('pinnedNotes')) return;
+		const feature = this.plugin.features.pinnedNotes;
+		// eslint-disable-next-line obsidianmd/ui/sentence-case -- plugin names are proper nouns
+		new Setting(el).setName('Import from Pinned Notes Menu')
+			// eslint-disable-next-line obsidianmd/ui/sentence-case -- plugin names are proper nouns
+			.setDesc('Copy the pinned notes, dividers and ribbon settings of Pinned Notes Menu, which this feature replaces. The device that runs background tasks does this once by itself. Notes already pinned are skipped. Turn Pinned Notes Menu off afterwards, or every icon shows twice.')
+			.addButton(b => b.setButtonText('Import').onClick(async () => {
+				await feature.importPinnedNotesMenu();
+				this.redraw();
+			}));
+		// eslint-disable-next-line obsidianmd/ui/sentence-case -- plugin names are proper nouns
+		new Setting(el).setName('Import from Pinned Notes and Ribbon Divider')
+			// eslint-disable-next-line obsidianmd/ui/sentence-case -- plugin names are proper nouns
+			.setDesc('Copy notes from the original Pinned Notes plugin and dividers from Ribbon Divider. Notes already pinned are skipped; dividers are only added to a list without any, after the notes.')
+			.addButton(b => b.setButtonText('Import').onClick(async () => {
+				await feature.importOriginalPlugins();
+				this.redraw();
+			}));
+	}
+
+	private renderBrokenLinks(el: HTMLElement): void {
+		const s = this.plugin.settings.brokenLinks;
+		new Setting(el).setName('Show the aliases panel')
+			.setDesc('A panel in the right sidebar with the active note\'s aliases: the ones in its aliases property and the ones used in links to it.')
+			.addToggle(t => t.setValue(s.showAliasesPanel).onChange(v => { s.showAliasesPanel = v; void this.save('brokenLinks'); }));
+		const ignored = s.ignoredTargets.length + s.ignoredSuggestions.length;
+		if (ignored) this.note(el, `${ignored} ignored in the broken links view (restore them with its "Ignored" button).`);
+	}
+
+	private renderDuplicateNotes(el: HTMLElement): void {
+		const ignored = this.plugin.settings.duplicateNotes.ignored.length;
+		new Setting(el).setName('Duplicate notes dashboard')
+			.setDesc(ignored ? `${ignored} group${ignored === 1 ? '' : 's'} marked as not duplicates.` : 'Opens in a new tab.')
+			.addButton(b => b.setButtonText('Open').onClick(() => void this.plugin.features.duplicateNotes.openDashboard()));
+	}
+
+	/**
+	 * A heading that folds what's under it; returns the element to draw that in. `key` is what the
+	 * folded state is remembered under, on this device (local storage, never data.json).
+	 */
+	private heading(
+		parent: HTMLElement, key: string, name: string,
+		options: { level?: 1 | 2 | 3; desc?: string; control?: (setting: Setting) => void } = {},
+	): HTMLElement {
+		const { level = 1, desc, control } = options;
+		const setting = new Setting(parent).setName(name).setHeading().setClass('btn-settings-heading');
+		if (level > 1) setting.setClass('is-nested');
+		if (desc) setting.setDesc(desc);
+		control?.(setting);
+		const chevron = createSpan({ cls: 'btn-settings-chevron' });
+		setIcon(chevron, 'chevron-down');
+		setting.nameEl.prepend(chevron);
+		const body = parent.createDiv({ cls: 'btn-settings-body' });
+
+		// The name and description are the button, so a switch at the end of the heading stays separate.
+		const button = setting.infoEl;
+		button.setAttr('role', 'button');
+		button.setAttr('tabindex', '0');
+		let open = true;
+		const show = (value: boolean) => {
+			open = value;
+			body.toggle(open);
+			setting.settingEl.toggleClass('is-collapsed', !open);
+			button.setAttr('aria-expanded', String(open));
+		};
+		show(!(this.folded()[key] ?? startsClosed(key)));
+		const flip = () => {
+			show(!open);
+			this.app.saveLocalStorage(FOLDED_SETTINGS_KEY, { ...this.folded(), [key]: !open });
+		};
+		button.addEventListener('click', flip);
+		button.addEventListener('keydown', e => {
+			if (e.key !== 'Enter' && e.key !== ' ') return;
+			e.preventDefault();
+			flip();
+		});
+		this.pwHeadings.push({ key, show });
+		return body;
+	}
+
+	/** Which headings were folded (true) or unfolded (false) on this device. */
+	private folded(): Record<string, boolean> {
+		const stored: unknown = this.app.loadLocalStorage(FOLDED_SETTINGS_KEY);
+		return stored && typeof stored === 'object' ? stored as Record<string, boolean> : {};
+	}
+
+	private setAllOpen(open: boolean): void {
+		const folded = { ...this.folded() };
+		for (const { key, show } of this.pwHeadings) {
+			show(open);
+			folded[key] = !open;
+		}
+		this.app.saveLocalStorage(FOLDED_SETTINGS_KEY, folded);
+	}
+
+	/** A feature: a heading with its on/off switch, and its settings folded under it. */
+	private section(parent: HTMLElement, id: FeatureId, render: (el: HTMLElement, more: HTMLElement) => void): void {
 		const info = FEATURE_INFO[id];
 		const { plugin } = this;
-		const details = this.containerEl.createEl('details', { cls: 'btn-settings-section' });
-		details.open = this.openSections().has(id);
-		const summary = details.createEl('summary', { cls: 'btn-settings-summary' });
-		summary.createSpan({ cls: 'btn-settings-summary-name', text: info.name });
 		const on = plugin.settings.features[id];
 		const offHere = on && plugin.isDisabledOnDevice(id);
-		summary.createSpan({
-			cls: `btn-settings-summary-state${on && !offHere ? ' is-on' : ''}`,
-			text: !on ? 'Off' : offHere ? 'Off on this device' : 'On',
+		const body = this.heading(parent, `feature/${id}`, info.name, {
+			level: 2,
+			desc: info.short ?? info.desc,
+			control: setting => {
+				if (offHere) setting.controlEl.createSpan({ cls: 'btn-settings-state', text: 'Off on this device' });
+				setting.addToggle(t => {
+					t.toggleEl.setAttr('aria-label', `Use ${info.name.toLowerCase()}`);
+					t.setValue(on).onChange(async value => {
+						plugin.settings.features[id] = value;
+						await plugin.saveSettings();
+						plugin.syncFeatures();
+						this.redraw();
+					});
+				});
+			},
 		});
-		details.addEventListener('toggle', () => this.setSectionOpen(id, details.open));
-		const body = details.createDiv({ cls: 'btn-settings-section-body' });
-
-		new Setting(body)
-			.setName(`Use ${info.name.toLowerCase()}`)
-			.setDesc(info.desc)
-			.addToggle(t => t.setValue(plugin.settings.features[id]).onChange(async value => {
-				plugin.settings.features[id] = value;
-				await plugin.saveSettings();
-				plugin.syncFeatures();
-				this.redraw();
-			}));
-		if (!plugin.settings.features[id]) return;
-		new Setting(body)
-			.setName('Turn off on this device')
-			.setDesc('Not synced. Useful when a feature only makes sense on desktop or on mobile.')
-			.addToggle(t => t.setValue(plugin.isDisabledOnDevice(id)).onChange(value => {
-				plugin.setDisabledOnDevice(id, value);
-				this.redraw();
-			}));
-		if (plugin.isDisabledOnDevice(id)) return;
-		render(body.createDiv({ cls: 'btn-settings-group' }));
+		if (info.short) this.note(body, info.desc);
+		if (!on) {
+			this.note(body, 'Turn it on to see its settings.');
+			return;
+		}
+		if (offHere) {
+			new Setting(body).setName('Off on this device')
+				.setDesc('It stays on for your other devices.')
+				.addButton(b => b.setButtonText('Turn on here').onClick(() => {
+					plugin.setDisabledOnDevice(id, false);
+					this.redraw();
+				}));
+			return;
+		}
+		const el = body.createDiv();
+		const more = this.heading(body, `feature/${id}/more`, 'More', { level: 3 });
+		render(el, more);
+		if (more.childElementCount) return;
+		more.previousElementSibling?.remove();
+		more.remove();
+		this.pwHeadings = this.pwHeadings.filter(h => h.key !== `feature/${id}/more`);
 	}
 
 	/**
@@ -323,22 +523,12 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 
 	// -----------------------------------------------------------------------
 
-	private renderHomeTab(el: HTMLElement): void {
+	private renderHomeTab(el: HTMLElement, more: HTMLElement): void {
 		const s = this.plugin.settings.homeTab;
 		const save = (redraw = false) => this.save('homeTab', redraw);
 
 		new Setting(el).setName('Replace new tabs with the home tab')
 			.addToggle(t => t.setValue(s.replaceNewTabs).onChange(v => { s.replaceNewTabs = v; void save(); }));
-		new Setting(el).setName('Open the home tab when Obsidian starts')
-			.setDesc('Focuses an existing home tab instead if there is one. A start page chosen for this device at the top replaces this.')
-			.addToggle(t => t.setValue(s.openOnStart).onChange(v => { s.openOnStart = v; void save(true); }));
-		if (s.openOnStart) {
-			new Setting(el).setName('Close other tabs on start')
-				.setDesc('Leaves only the home tab and pinned tabs open.')
-				.addToggle(t => t.setValue(s.closePreviousSessionTabs).onChange(v => { s.closePreviousSessionTabs = v; void save(); }));
-		}
-
-		new Setting(el).setName('Search').setHeading();
 		if (this.app.plugins.getPlugin('omnisearch')) {
 			new Setting(el)
 				// eslint-disable-next-line obsidianmd/ui/sentence-case -- names of other plugins and apps are proper nouns
@@ -346,7 +536,7 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 				// eslint-disable-next-line obsidianmd/ui/sentence-case -- names of other plugins and apps are proper nouns
 				.setDesc('Search note contents with Omnisearch instead of matching file names.')
 				.addToggle(t => t.setValue(s.useOmnisearch).onChange(v => { s.useOmnisearch = v; void save(true); }));
-			new Setting(el)
+			new Setting(more)
 				// eslint-disable-next-line obsidianmd/ui/sentence-case -- names of other plugins and apps are proper nouns
 				.setName('Show Omnisearch excerpts')
 				.addToggle(t => t.setValue(s.showOmnisearchExcerpt).onChange(v => { s.showOmnisearchExcerpt = v; void save(); }));
@@ -357,21 +547,20 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 		new Setting(el).setName('Show notes that don\'t exist yet')
 			.setDesc('Include unresolved links in the results.')
 			.addToggle(t => t.setValue(s.showUnresolved).onChange(v => { s.showUnresolved = v; void save(); }));
-		new Setting(el).setName('Show folder')
+		new Setting(more).setName('Show folder')
 			.addToggle(t => t.setValue(s.showPath).onChange(v => { s.showPath = v; void save(); }));
-		new Setting(el).setName('Show keyboard shortcuts')
+		new Setting(more).setName('Show keyboard shortcuts')
 			.addToggle(t => t.setValue(s.showShortcuts).onChange(v => { s.showShortcuts = v; void save(); }));
 		new Setting(el).setName('Number of results')
 			.addSlider(sl => sl.setLimits(1, 25, 1).setValue(s.maxResults).setDynamicTooltip()
 				.onChange(v => { s.maxResults = v; void save(); }));
-		new Setting(el).setName('Web search address')
+		new Setting(more).setName('Web search address')
 			.setDesc('Used after typing "web" and pressing tab. %s is replaced by the search.')
 			.addText(t => t.setValue(s.webSearchUrl).onChange(v => {
 				s.webSearchUrl = v.includes('%s') ? v : DEFAULT_SETTINGS.homeTab.webSearchUrl;
 				void save();
 			}));
 
-		new Setting(el).setName('Lists').setHeading();
 		new Setting(el).setName('Show bookmarks')
 			// eslint-disable-next-line obsidianmd/ui/sentence-case -- names of other plugins and apps are proper nouns
 			.setDesc('Needs the Bookmarks core plugin.')
@@ -384,7 +573,7 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 				.addOptions({ 1: 'One', 2: 'Two', 3: 'Three' })
 				.setValue(String(s.listColumns)).onChange(v => { s.listColumns = Number(v); void save(); }));
 		if (s.showRecentFiles) {
-			new Setting(el).setName('Remember recent files between sessions')
+			new Setting(more).setName('Remember recent files between sessions')
 				.setDesc('Each device keeps its own list.')
 				.addToggle(t => t.setValue(s.storeRecentFiles).onChange(v => {
 					s.storeRecentFiles = v;
@@ -395,58 +584,57 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 					.onChange(v => { s.maxRecentFiles = v; void save(); }));
 		}
 
-		new Setting(el).setName('Appearance').setHeading();
 		const logoTypes: Record<LogoType, string> = {
 			obsidian: 'Obsidian logo', icon: 'Icon', imagePath: 'Image in vault', imageLink: 'Image link', none: 'None',
 		};
-		new Setting(el).setName('Logo')
+		new Setting(more).setName('Logo')
 			.addDropdown(dd => dd.addOptions(logoTypes).setValue(s.logoType)
 				.onChange(v => { s.logoType = v as LogoType; void save(true); }));
 		if (s.logoType === 'icon') {
-			new Setting(el).setName('Logo icon')
+			new Setting(more).setName('Logo icon')
 				.setDesc('The name of any icon, such as home, star or book-open.')
 				.addText(t => t.setValue(s.logoIcon).onChange(v => { s.logoIcon = v.trim(); void save(); }));
-			this.colorSetting(el, 'Logo color', s.logoColorType, s.logoColor, (type, color) => {
+			this.colorSetting(more, 'Logo color', s.logoColorType, s.logoColor, (type, color) => {
 				s.logoColorType = type;
 				s.logoColor = color;
 			}, 'homeTab');
 		} else if (s.logoType === 'imagePath') {
-			new Setting(el).setName('Image path')
+			new Setting(more).setName('Image path')
 				.setDesc('Path of an image in the vault, e.g. attachments/logo.png.')
 				.addText(t => t.setValue(s.logoImagePath).onChange(v => { s.logoImagePath = v.trim(); void save(); }));
 		} else if (s.logoType === 'imageLink') {
-			new Setting(el).setName('Image link')
+			new Setting(more).setName('Image link')
 				.addText(t => t.setValue(s.logoImageLink).onChange(v => { s.logoImageLink = v.trim(); void save(); }));
 		}
 		if (s.logoType !== 'none') {
-			new Setting(el).setName('Logo size')
+			new Setting(more).setName('Logo size')
 				.setDesc('Relative to the title size.')
 				.addSlider(sl => sl.setLimits(0.3, 3, 0.1).setValue(s.logoScale).setDynamicTooltip()
 					.onChange(v => { s.logoScale = v; void save(); }));
 		}
-		new Setting(el).setName('Title')
+		new Setting(more).setName('Title')
 			.addText(t => t.setValue(s.title).onChange(v => { s.title = v; void save(); }));
 		const fonts: Record<FontChoice, string> = { interface: 'Interface font', text: 'Text font', monospace: 'Monospace font', custom: 'Custom' };
-		new Setting(el).setName('Title font')
+		new Setting(more).setName('Title font')
 			.addDropdown(dd => dd.addOptions(fonts).setValue(s.font).onChange(v => { s.font = v as FontChoice; void save(true); }));
 		if (s.font === 'custom') {
-			new Setting(el).setName('Custom font')
+			new Setting(more).setName('Custom font')
 				.setDesc('Name of an installed font.')
 				.addText(t => t.setValue(s.customFont).onChange(v => { s.customFont = v; void save(); }));
 		}
-		new Setting(el).setName('Title size')
+		new Setting(more).setName('Title size')
 			.setDesc('Any CSS size, e.g. 4em or 48px.')
 			.addText(t => t.setValue(s.fontSize).onChange(v => {
 				if (CSS.supports('font-size', v)) { s.fontSize = v; void save(); }
 			}));
-		new Setting(el).setName('Title weight')
+		new Setting(more).setName('Title weight')
 			.addSlider(sl => sl.setLimits(100, 900, 100).setValue(s.fontWeight).setDynamicTooltip()
 				.onChange(v => { s.fontWeight = v; void save(); }));
-		this.colorSetting(el, 'Title color', s.fontColorType, s.fontColor, (type, color) => {
+		this.colorSetting(more, 'Title color', s.fontColorType, s.fontColor, (type, color) => {
 			s.fontColorType = type;
 			s.fontColor = color;
 		}, 'homeTab');
-		new Setting(el).setName('Accent color for the selected result')
+		new Setting(more).setName('Accent color for the selected result')
 			.addToggle(t => t.setValue(s.accentSelection).onChange(v => { s.accentSelection = v; void save(); }));
 	}
 
@@ -466,7 +654,7 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 
 	// -----------------------------------------------------------------------
 
-	private renderTabs(el: HTMLElement): void {
+	private renderTabs(el: HTMLElement, more: HTMLElement): void {
 		const tabs = this.plugin.features.tabs;
 		const s = this.plugin.settings.tabs;
 		const update = async (changes: Partial<TabSettings>) => {
@@ -490,19 +678,12 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 			.setDisabled(!s.deduplicateTabs)
 			.addToggle(t => t.setValue(s.deduplicateAcrossTabGroups).setDisabled(!s.deduplicateTabs)
 				.onChange(v => void update({ deduplicateAcrossTabGroups: v })));
-		new Setting(el).setName('Focus tabs opened with ctrl or middle click')
-			// eslint-disable-next-line obsidianmd/ui/sentence-case -- names of other plugins and apps are proper nouns
-			.setDesc('Same as "Always focus new tabs" in Obsidian\'s editor settings. Tabs opened by a normal click are always focused.')
-			.addToggle(t => t.setValue(!!this.app.vault.getConfig('focusNewTab'))
-				.onChange(v => this.app.vault.setConfig('focusNewTab', v)));
 		new Setting(el).setName('New tab position')
 			.addDropdown(dd => dd.addOptions(NEW_TAB_PLACEMENTS).setValue(s.newTabPlacement)
 				.onChange(v => void update({ newTabPlacement: v as TabSettings['newTabPlacement'] })));
-		new Setting(el).setName('New tab position when split')
+		new Setting(more).setName('New tab position when split')
 			.addDropdown(dd => dd.addOptions(NEW_TAB_GROUP_PLACEMENTS).setValue(s.newTabTabGroupPlacement)
 				.onChange(v => void update({ newTabTabGroupPlacement: v as TabSettings['newTabTabGroupPlacement'] })));
-
-		this.renderDeviceTabSettings(el);
 
 		const modOptions: Partial<Record<TabSettings['modClickBehavior'], string>> = { tab: MOD_CLICK_BEHAVIORS.tab };
 		if (s.openInNewTab) modOptions.same = MOD_CLICK_BEHAVIORS.same;
@@ -516,12 +697,12 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 			.addDropdown(dd => dd.addOptions(modOptions).setValue(s.modClickBehavior)
 				.onChange(v => void update({ modClickBehavior: v as TabSettings['modClickBehavior'] })));
 
-		new Setting(el).setName('Close duplicates that slip through')
+		new Setting(more).setName('Close duplicates that slip through')
 			// eslint-disable-next-line obsidianmd/ui/sentence-case -- names of other plugins and apps are proper nouns
 			.setDesc('Mononote\'s approach: if a file still ends up open twice in the same split (e.g. opened by another plugin), go back in the new tab or close it, and switch to the existing one.')
 			.addToggle(t => t.setValue(s.closeLateDuplicates).onChange(v => void update({ closeLateDuplicates: v })));
 		if (s.closeLateDuplicates) {
-			new Setting(el).setName('Delay before closing')
+			new Setting(more).setName('Delay before closing')
 				.setDesc('Increase this if a tab switches and then immediately switches back.')
 				.addDropdown(dd => {
 					for (const ms of [100, 150, 200, 300, 500]) dd.addOption(String(ms), `${ms} ms`);
@@ -530,7 +711,7 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 		}
 	}
 
-	/** Tab choices stored on this device only, overriding the shared ones above. */
+	/** Tab choices stored on this device only, overriding the shared ones. */
 	private renderDeviceTabSettings(el: HTMLElement): void {
 		const device = this.plugin.getDeviceTabSettings();
 		const SHARED = '';
@@ -539,8 +720,6 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 			this.redraw();
 		};
 
-		new Setting(el).setName('On this device only').setHeading()
-			.setDesc('Not synced. Leave on "same as other devices" to use the settings above.');
 		new Setting(el).setName('Switch to new tabs')
 			.setDesc('Whether a newly opened tab comes to the front.')
 			.addDropdown(dd => dd
@@ -601,11 +780,11 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 			.addToggle(t => t.setValue(s.collapsePropertiesInReading).onChange(v => { s.collapsePropertiesInReading = v; void save(); }));
 
 		if (s.includeReadingMode || s.buttonPlace === 'replace') {
-			new Setting(el).setName('Order').setHeading();
+			const orderEl = this.heading(el, 'feature/editMode/order', 'Order', { level: 3 });
 			const labels: Record<EditMode, string> = { live: 'Live preview', source: 'Source mode', preview: 'Reading view' };
 			const order = [...new Set([...s.order, 'live', 'source', 'preview'] as EditMode[])];
 			order.forEach((mode, i) => {
-				new Setting(el).setName(labels[mode])
+				new Setting(orderEl).setName(labels[mode])
 					.addExtraButton(b => b.setIcon('chevron-up').setTooltip('Move up').setDisabled(i === 0).onClick(() => {
 						[order[i - 1], order[i]] = [order[i], order[i - 1]];
 						s.order = order;
@@ -636,11 +815,6 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 			.addDropdown(dd => dd
 				.addOptions({ editor: 'Editor', left: 'Left sidebar', right: 'Right sidebar' })
 				.setValue(s.pinLocation).onChange(v => { s.pinLocation = v as typeof s.pinLocation; void save(); }));
-		new Setting(el).setName('Show ribbon button')
-			.addToggle(t => t.setValue(s.showRibbonIcon).onChange(v => { s.showRibbonIcon = v; void save(); }));
-		new Setting(el).setName('Open on start')
-			.setDesc("Show today's note in the pinned tab when Obsidian starts. A start page chosen for this device at the top replaces this.")
-			.addToggle(t => t.setValue(s.openOnStart).onChange(v => { s.openOnStart = v; void save(); }));
 		new Setting(el).setName('Move to the new day at midnight')
 			.setDesc('If Obsidian is open past midnight, switch the pinned tab to the new daily note (creating it if needed).')
 			.addToggle(t => t.setValue(s.rollOver).onChange(v => { s.rollOver = v; void save(); }));
@@ -675,11 +849,11 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 		new Setting(el).setName('Show the buttons under properties')
 			.addToggle(t => t.setValue(s.showButtons).onChange(v => { s.showButtons = v; void save(); }));
 
-		new Setting(el).setName('Rules').setHeading();
-		if (s.rules.length === 0) el.createDiv({ cls: 'btn-hc-empty', text: 'No rules yet.' });
+		const rulesEl = this.heading(el, 'feature/propertyTemplates/rules', 'Rules', { level: 3 });
+		if (s.rules.length === 0) rulesEl.createDiv({ cls: 'btn-hc-empty', text: 'No rules yet.' });
 		s.rules.forEach((rule, i) => {
 			if (!Array.isArray(rule.properties)) rule.properties = [];
-			const card = el.createDiv({ cls: 'btn-pt-rule' });
+			const card = rulesEl.createDiv({ cls: 'btn-pt-rule' });
 			new Setting(card).setName(`Rule ${i + 1}`)
 				.addDropdown(dd => dd.addOptions(RULE_TYPE_LABELS).setValue(rule.type)
 					.onChange(v => { rule.type = v as typeof rule.type; void save(); }))
@@ -748,15 +922,15 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 				void save(true);
 			}));
 		});
-		new Setting(el).addButton(b => b.setButtonText('Add rule').setCta().onClick(() => {
+		new Setting(rulesEl).addButton(b => b.setButtonText('Add rule').setCta().onClick(() => {
 			s.rules.push({ type: 'folder', match: '', properties: [] });
 			void save(true);
 		}));
 
-		new Setting(el).setName('Values to pick from in every note').setHeading()
-			.setDesc('A dropdown button next to these properties offers the values, separated by commas, in any note. You can still type anything else. For list properties, picking a value adds or removes it. Values given in a matching rule above take their place.');
+		const choicesEl = this.heading(el, 'feature/propertyTemplates/choices', 'Values to pick from in every note', { level: 3 });
+		this.note(choicesEl, 'A dropdown button next to these properties offers the values, separated by commas, in any note. You can still type anything else. For list properties, picking a value adds or removes it. Values given in a matching rule above take their place.');
 		s.choices.forEach((choice, i) => {
-			new Setting(el).setClass('btn-pt-property')
+			new Setting(choicesEl).setClass('btn-pt-property')
 				.addText(t => {
 					t.setPlaceholder('Property').setValue(choice.property).onChange(v => { choice.property = v; void save(); });
 					nameInput(t.inputEl);
@@ -765,7 +939,7 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 					.onChange(v => { choice.options = v; void save(); }))
 				.addExtraButton(b => b.setIcon('x').setTooltip('Remove').onClick(() => { s.choices.splice(i, 1); void save(true); }));
 		});
-		new Setting(el).addButton(b => b.setButtonText('Add a property with values').onClick(() => {
+		new Setting(choicesEl).addButton(b => b.setButtonText('Add a property with values').onClick(() => {
 			s.choices.push({ property: '', options: '' });
 			void save(true);
 		}));
@@ -840,56 +1014,22 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 		new Setting(el).setName('Show notes in the ribbon')
 			.setDesc('Each pinned note and divider as its own ribbon icon. Dividers aren\'t shown on phones.')
 			.addToggle(t => t.setValue(s.showRibbonIcons).onChange(v => { s.showRibbonIcons = v; void save(); }));
-		new Setting(el).setName('Show menu button')
-			.setDesc('One ribbon button that opens a menu of all pinned notes, with dividers as separators.')
-			.addToggle(t => t.setValue(s.showMenuButton).onChange(v => { s.showMenuButton = v; void save(true); }));
-		if (s.showMenuButton) {
-			const menuIcon = new Setting(el).setName('Menu button icon').setDesc('Any icon name from lucide.dev that Obsidian includes.');
-			const preview = menuIcon.controlEl.createSpan({ cls: 'btn-pn-icon-preview' });
-			const setMenuIcon = (value: string) => {
-				s.menuIcon = value.trim() || DEFAULT_MENU_ICON;
-				renderNoteIcon(preview, s.menuIcon);
-				void save();
-			};
-			renderNoteIcon(preview, s.menuIcon);
-			menuIcon.addText(t => {
-				t.setPlaceholder(DEFAULT_MENU_ICON).setValue(s.menuIcon).onChange(setMenuIcon);
-				new IconSuggest(this.app, t.inputEl, setMenuIcon);
-			});
-		}
-
-		// eslint-disable-next-line obsidianmd/ui/sentence-case -- plugin names are proper nouns
-		new Setting(el).setName('Import from Pinned Notes Menu')
-			// eslint-disable-next-line obsidianmd/ui/sentence-case -- plugin names are proper nouns
-			.setDesc('Copy the pinned notes, dividers and ribbon settings of Pinned Notes Menu, which this feature replaces. The device that runs background tasks does this once by itself. Notes already pinned are skipped. Turn Pinned Notes Menu off afterwards, or every icon shows twice.')
-			.addButton(b => b.setButtonText('Import').onClick(async () => {
-				await feature.importPinnedNotesMenu();
-				this.redraw();
-			}));
-		// eslint-disable-next-line obsidianmd/ui/sentence-case -- plugin names are proper nouns
-		new Setting(el).setName('Import from Pinned Notes and Ribbon Divider')
-			// eslint-disable-next-line obsidianmd/ui/sentence-case -- plugin names are proper nouns
-			.setDesc('Copy notes from the original Pinned Notes plugin and dividers from Ribbon Divider. Notes already pinned are skipped; dividers are only added to a list without any, after the notes.')
-			.addButton(b => b.setButtonText('Import').onClick(async () => {
-				await feature.importOriginalPlugins();
-				this.redraw();
-			}));
 	}
 
-	private renderClickEdit(el: HTMLElement): void {
+	private renderClickEdit(el: HTMLElement, more: HTMLElement): void {
 		const s = this.plugin.settings.clickEdit;
 		const save = () => void this.save('clickEdit');
-		const toggle = (name: string, desc: string, key: 'doubleClickToEdit' | 'tripleClickToSource' | 'escapeToReading' | 'escapeFoldsProperties' | 'ignoreCodeBlocks' | 'ignoreInteractiveElements') =>
-			new Setting(el).setName(name).setDesc(desc).addToggle(t => t.setValue(s[key]).onChange(v => { s[key] = v; save(); }));
-		toggle('Double-click to edit', 'Double-click a note in reading view to edit it. Double-clicking a link or a checkbox still does what it always did.', 'doubleClickToEdit');
+		const toggle = (parent: HTMLElement, name: string, desc: string, key: 'doubleClickToEdit' | 'tripleClickToSource' | 'escapeToReading' | 'escapeFoldsProperties' | 'ignoreCodeBlocks' | 'ignoreInteractiveElements') =>
+			new Setting(parent).setName(name).setDesc(desc).addToggle(t => t.setValue(s[key]).onChange(v => { s[key] = v; save(); }));
+		toggle(el, 'Double-click to edit', 'Double-click a note in reading view to edit it. Double-clicking a link or a checkbox still does what it always did.', 'doubleClickToEdit');
 		new Setting(el).setName('Edit in')
 			.addDropdown(d => d.addOptions({ live: 'Live preview', source: 'Source mode' }).setValue(s.editMode)
 				.onChange(v => { s.editMode = v === 'source' ? 'source' : 'live'; save(); }));
-		toggle('Triple-click for source mode', 'Triple-click a note in reading view to go straight to source mode.', 'tripleClickToSource');
-		toggle('Escape to reading view', 'Press Escape while editing to go back to reading view (not while a suggestion list is open, or with Vim key bindings).', 'escapeToReading');
-		toggle('Escape also folds properties', 'When Escape goes back to reading view, collapse the properties block. Click its heading to unfold it.', 'escapeFoldsProperties');
-		toggle('Ignore code', 'Double-clicking inline code or a code block doesn\'t start editing (so you can select a word in it).', 'ignoreCodeBlocks');
-		toggle('Ignore buttons and other controls', 'Double-clicking buttons, fields, fold arrows and similar controls doesn\'t start editing.', 'ignoreInteractiveElements');
+		toggle(el, 'Triple-click for source mode', 'Triple-click a note in reading view to go straight to source mode.', 'tripleClickToSource');
+		toggle(el, 'Escape to reading view', 'Press Escape while editing to go back to reading view (not while a suggestion list is open, or with Vim key bindings).', 'escapeToReading');
+		toggle(more, 'Escape also folds properties', 'When Escape goes back to reading view, collapse the properties block. Click its heading to unfold it.', 'escapeFoldsProperties');
+		toggle(more, 'Ignore code', 'Double-clicking inline code or a code block doesn\'t start editing (so you can select a word in it).', 'ignoreCodeBlocks');
+		toggle(more, 'Ignore buttons and other controls', 'Double-clicking buttons, fields, fold arrows and similar controls doesn\'t start editing.', 'ignoreInteractiveElements');
 	}
 
 	private renderEmptyTrash(el: HTMLElement): void {
@@ -1031,21 +1171,20 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 
 		// Hidden commands
 		const hidden = describeHidden(cleanIds(s.hiddenIds), commands);
-		new Setting(el).setName(`Hidden commands (${hidden.length})`).setHeading();
-		const hiddenEl = el.createDiv({ cls: 'btn-hc-list' });
+		const hiddenBody = this.heading(el, 'feature/hideCommands/hidden', `Hidden commands (${hidden.length})`, { level: 3 });
+		const hiddenEl = hiddenBody.createDiv({ cls: 'btn-hc-list' });
 		if (hidden.length === 0) hiddenEl.createDiv({ cls: 'btn-hc-empty', text: 'No commands are hidden yet.' });
 		for (const entry of hidden) {
 			this.renderCommandRow(hiddenEl, entry.name ?? entry.id, entry.id, entry.name === null, true);
 		}
 
 		// Hide several at once
-		new Setting(el).setName('Hide several at once').setHeading()
-			// eslint-disable-next-line obsidianmd/ui/sentence-case -- the example is a command name as the palette shows it
-			.setDesc('Paste one command per line, as the command palette shows it, e.g. "RSS Reader: Refresh feeds". Command IDs work too.');
-		const textarea = el.createEl('textarea', { cls: 'btn-hc-bulk', attr: { rows: '6', spellcheck: 'false' } });
+		const bulkEl = this.heading(el, 'feature/hideCommands/several', 'Hide several at once', { level: 3 });
+		this.note(bulkEl, 'Paste one command per line, as the command palette shows it, e.g. "RSS Reader: Refresh feeds". Command IDs work too.');
+		const textarea = bulkEl.createEl('textarea', { cls: 'btn-hc-bulk', attr: { rows: '6', spellcheck: 'false' } });
 		textarea.value = this.bulkText;
 		textarea.addEventListener('input', () => { this.bulkText = textarea.value; });
-		new Setting(el)
+		new Setting(bulkEl)
 			.setDesc(this.bulkReport)
 			.addButton(b => b.setButtonText('Hide these').setCta().onClick(async () => {
 				const { ids, notFound } = matchNames(textarea.value, commands);
@@ -1059,7 +1198,7 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 			}));
 
 		// All commands
-		new Setting(el).setName(`All commands (${commands.length})`).setHeading();
+		const allEl = this.heading(el, 'feature/hideCommands/all', `All commands (${commands.length})`, { level: 3 });
 		const listEl = createDiv({ cls: 'btn-hc-list' });
 		const renderList = () => {
 			listEl.empty();
@@ -1072,14 +1211,14 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 				listEl.createDiv({ cls: 'btn-hc-empty', text: `Showing ${MAX_COMMANDS_SHOWN} of ${matches.length}. Type to narrow it down.` });
 			}
 		};
-		new Setting(el)
+		new Setting(allEl)
 			.addSearch(search => search.setPlaceholder('Search commands or plugins...').setValue(this.commandQuery)
 				.onChange(v => { this.commandQuery = v; renderList(); }))
 			.addDropdown(dd => dd
 				.addOptions({ all: 'All', visible: 'Shown', hidden: 'Hidden' })
 				.setValue(this.commandFilter)
 				.onChange(v => { this.commandFilter = v as CommandFilter; renderList(); }));
-		el.appendChild(listEl);
+		allEl.appendChild(listEl);
 		renderList();
 	}
 
@@ -1113,7 +1252,7 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 			});
 	}
 
-	private renderBulkProperties(el: HTMLElement): void {
+	private renderBulkProperties(el: HTMLElement, more: HTMLElement): void {
 		const s = this.plugin.settings.bulkProperties;
 		const save = () => this.save('bulkProperties');
 
@@ -1133,7 +1272,7 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 		new Setting(el).setName('Include subfolders')
 			.setDesc('When working on a folder, also change the notes in the folders inside it.')
 			.addToggle(t => t.setValue(s.includeSubfolders).onChange(v => { s.includeSubfolders = v; void save(); }));
-		new Setting(el).setName('List separator')
+		new Setting(more).setName('List separator')
 			.setDesc('Typing this between values in a text property makes it a list.')
 			.addText(t => t.setPlaceholder(',').setValue(s.delimiter).onChange(v => {
 				s.delimiter = v || DEFAULT_SETTINGS.bulkProperties.delimiter;
@@ -1141,7 +1280,7 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 			}));
 	}
 
-	private renderFrontmatterCleaner(el: HTMLElement): void {
+	private renderFrontmatterCleaner(el: HTMLElement, more: HTMLElement): void {
 		const s = this.plugin.settings.frontmatterCleaner;
 		const save = (redraw = false) => this.save('frontmatterCleaner', redraw);
 
@@ -1149,15 +1288,10 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 			cls: 'setting-item-description btn-settings-note',
 			text: 'Commands: "Clean properties of current file" opens the list; "Delete empty properties of current file" removes blank ones without asking.',
 		});
-		new Setting(el).setName('Show ribbon button')
-			.addToggle(t => t.setValue(s.showRibbonIcon).onChange(v => { s.showRibbonIcon = v; void save(); }));
-
-		new Setting(el).setName('Keeping a record').setHeading()
-			.setDesc('Optional: write deleted properties into the note\'s text instead of discarding them.');
 		new Setting(el).setName('Keep a record by default')
-			.setDesc('Pre-check "keep a record" when the list opens.')
+			.setDesc('Pre-check "keep a record" when the list opens: deleted properties are written into the note\'s text instead of discarded.')
 			.addToggle(t => t.setValue(s.keepRecordByDefault).onChange(v => { s.keepRecordByDefault = v; void save(); }));
-		new Setting(el).setName('Record format')
+		new Setting(more).setName('Record format')
 			.addDropdown(dd => dd
 				.addOptions({ table: 'Markdown table', colon: 'property: value', dataview: 'property:: value' })
 				.setValue(s.recordFormat).onChange(v => {
@@ -1165,7 +1299,7 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 					this.app.saveLocalStorage(CLEANER_RECORD_KEY, null);
 					void save();
 				}));
-		new Setting(el).setName('Record location')
+		new Setting(more).setName('Record location')
 			.addDropdown(dd => dd
 				.addOptions({ top: 'Top of note', bottom: 'Bottom of note', heading: 'Under a heading' })
 				.setValue(s.recordLocation).onChange(v => {
@@ -1174,13 +1308,13 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 					void save(true);
 				}));
 		if (s.recordLocation === 'heading') {
-			new Setting(el).setName('Heading text')
+			new Setting(more).setName('Heading text')
 				.setDesc('Created if the note doesn\'t have it yet.')
 				.addText(t => t.setValue(s.headingText).onChange(v => {
 					s.headingText = v.trim() || DEFAULT_SETTINGS.frontmatterCleaner.headingText;
 					void save();
 				}));
-			new Setting(el).setName('Heading level')
+			new Setting(more).setName('Heading level')
 				.addDropdown(dd => {
 					for (let level = 1; level <= 6; level++) dd.addOption(String(level), `H${level}`);
 					dd.setValue(String(s.headingLevel)).onChange(v => { s.headingLevel = Number(v); void save(); });
@@ -1188,7 +1322,7 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 		}
 	}
 
-	private renderScrollButtons(el: HTMLElement): void {
+	private renderScrollButtons(el: HTMLElement, more: HTMLElement): void {
 		const s = this.plugin.settings.scrollButtons;
 		const save = (redraw = false) => this.save('scrollButtons', redraw);
 		const iconSetting = (name: string, desc: string, on: boolean, setOn: (v: boolean) => void, icon: string, setIcon: (v: string) => void, fallback: string) => {
@@ -1200,9 +1334,9 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 		iconSetting('Scroll to top', 'Icon name, and whether to show the button.', s.showTop, v => { s.showTop = v; }, s.iconTop, v => { s.iconTop = v; }, d.iconTop);
 		iconSetting('Scroll to bottom', 'Icon name, and whether to show the button.', s.showBottom, v => { s.showBottom = v; }, s.iconBottom, v => { s.iconBottom = v; }, d.iconBottom);
 		iconSetting('Scroll to cursor', 'Only shown while editing.', s.showCursor, v => { s.showCursor = v; }, s.iconCursor, v => { s.iconCursor = v; }, d.iconCursor);
-		new Setting(el).setName('Show tooltips')
+		new Setting(more).setName('Show tooltips')
 			.addToggle(t => t.setValue(s.showTooltips).onChange(v => { s.showTooltips = v; void save(); }));
-		new Setting(el).setName('Button size')
+		new Setting(more).setName('Button size')
 			.addSlider(sl => sl.setLimits(0.6, 2, 0.1).setValue(s.size).setDynamicTooltip()
 				.onChange(v => { s.size = v; void save(); }))
 			.addExtraButton(b => b.setIcon('reset').setTooltip('Reset').onClick(() => { s.size = d.size; void save(true); }));
@@ -1211,12 +1345,12 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 			.addDropdown(dd => dd
 				.addOptions({ right: 'Bottom right', left: 'Bottom left' })
 				.setValue(s.side).onChange(v => { s.side = v as typeof s.side; void save(); }));
-		new Setting(el).setName('Distance from the bottom')
+		new Setting(more).setName('Distance from the bottom')
 			.setDesc('In pixels. Raise it if the buttons overlap the status bar.')
 			.addSlider(sl => sl.setLimits(0, 200, 2).setValue(s.offsetBottom).setDynamicTooltip()
 				.onChange(v => { s.offsetBottom = v; void save(); }))
 			.addExtraButton(b => b.setIcon('reset').setTooltip('Reset').onClick(() => { s.offsetBottom = d.offsetBottom; void save(true); }));
-		new Setting(el).setName('Distance from the side')
+		new Setting(more).setName('Distance from the side')
 			.setDesc('In pixels.')
 			.addSlider(sl => sl.setLimits(0, 200, 2).setValue(s.offsetSide).setDynamicTooltip()
 				.onChange(v => { s.offsetSide = v; void save(); }))
@@ -1229,7 +1363,7 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 		}
 	}
 
-	private renderPinnedIcons(el: HTMLElement): void {
+	private renderPinnedIcons(el: HTMLElement, more: HTMLElement): void {
 		const feature = this.plugin.features.pinnedIcons;
 		const s = this.plugin.settings.pinnedIcons;
 		const save = (redraw = false) => this.save('pinnedIcons', redraw);
@@ -1239,7 +1373,7 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 			.addToggle(t => t.setValue(s.shrinkPinnedTabs).onChange(v => { s.shrinkPinnedTabs = v; void save(true); }));
 		if (!s.shrinkPinnedTabs) return;
 
-		new Setting(el).setName('Pinned tab width')
+		new Setting(more).setName('Pinned tab width')
 			.setDesc('In pixels. 40 fits just the icon.')
 			.addSlider(sl => sl.setLimits(32, 200, 4).setValue(s.pinnedTabWidth).setDynamicTooltip()
 				.onChange(v => { s.pinnedTabWidth = v; void save(); }))
@@ -1247,10 +1381,10 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 				s.pinnedTabWidth = DEFAULT_SETTINGS.pinnedIcons.pinnedTabWidth;
 				void save(true);
 			}));
-		new Setting(el).setName('Icon for tabs without a rule')
+		new Setting(more).setName('Icon for tabs without a rule')
 			.addToggle(t => t.setValue(s.showDefaultIcon).onChange(v => { s.showDefaultIcon = v; void save(true); }));
 		if (s.showDefaultIcon) {
-			const setting = new Setting(el).setName('Default icon')
+			const setting = new Setting(more).setName('Default icon')
 				.setDesc('Leave empty for the pin icon.')
 				.addText(t => t.setPlaceholder('📌').setValue(s.defaultIcon).onChange(v => { s.defaultIcon = v.trim(); void save(); }))
 				.addExtraButton(b => b.setIcon('smile').setTooltip('Pick icon').onClick(() => {
@@ -1258,36 +1392,35 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 				}));
 			setting.controlEl.addClass('btn-settings-inline');
 		}
-		new Setting(el).setName('Read the icon from frontmatter')
+		new Setting(more).setName('Read the icon from frontmatter')
 			.setDesc('A frontmatter property overrides every rule.')
 			.addToggle(t => t.setValue(s.readFrontmatter).onChange(v => { s.readFrontmatter = v; void save(true); }));
 		if (s.readFrontmatter) {
-			new Setting(el).setName('Frontmatter property')
+			new Setting(more).setName('Frontmatter property')
 				.addText(t => t.setValue(s.frontmatterProperty).onChange(v => {
 					s.frontmatterProperty = v.trim() || DEFAULT_SETTINGS.pinnedIcons.frontmatterProperty;
 					void save();
 				}));
 		}
 
-		new Setting(el).setName('Icon rules').setHeading()
-			.setDesc('The first matching rule wins.');
+		const rulesEl = this.heading(el, 'feature/pinnedIcons/rules', 'Icon rules', { level: 3, desc: 'The first matching rule wins.' });
 		const add = (type: Parameters<typeof s.rules.unshift>[0]['type'], match: string, icon: string) => {
 			s.rules.unshift({ type, match, icon });
 			void save(true);
 		};
-		new Setting(el)
+		new Setting(rulesEl)
 			.addButton(b => b.setButtonText('File').onClick(() => new FilePickerModal(this.app, f => add('exact', f.basename, '📌')).open()))
 			.addButton(b => b.setButtonText('Folder').onClick(() => new FolderPickerModal(this.app, f => add('folder', f.path, '📁')).open()))
 			.addButton(b => b.setButtonText('Pattern').onClick(() => new PatternEditorModal(this.app, 'starts-with', '', (type, p) => add(type, p, '📝')).open()))
 			.addButton(b => b.setButtonText('Tag').onClick(() => new TagPickerModal(this.app, tag => add('tag', tag, '🏷️')).open()));
 
 		if (s.rules.length === 0) {
-			el.createDiv({ cls: 'btn-muted btn-settings-empty', text: 'No rules yet.' });
+			rulesEl.createDiv({ cls: 'btn-muted btn-settings-empty', text: 'No rules yet.' });
 			return;
 		}
 
 		const files = this.app.vault.getMarkdownFiles().map(f => feature.fileInfo(f));
-		const list = el.createDiv({ cls: 'btn-rule-list' });
+		const list = rulesEl.createDiv({ cls: 'btn-rule-list' });
 		s.rules.forEach((rule, i) => {
 			const item = list.createDiv({ cls: 'btn-rule' });
 			const setting = new Setting(item);
