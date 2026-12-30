@@ -2,7 +2,7 @@ import { MarkdownView, Notice, Platform, Plugin, type Command, type WorkspaceLea
 import type { Feature } from './feature';
 import { DEFAULT_SETTINGS, FEATURE_IDS, mergeSettings, type FeatureId, type PluginSettings } from './settings';
 import { BetterTabsSettingTab } from './settingsTab';
-import { copyHeaderReport, startHeaderTrace } from './shared/headerTrace';
+import { copyHeaderReport, isRecordingHeaders, pauseHeaderRecording, resumeHeaderRecording, setHeaderRecording } from './shared/headerTrace';
 import { closeOtherTabs } from './shared/closeTabs';
 import { EDIT_LOG_STORE_KEY, RECENT_FILES_KEY, RECENT_ICONS_KEY, loadStrings, runsBackgroundTasks, saveStrings } from './shared/deviceMemory';
 import { EDIT_LOG_KEY, applyLog, cleanLog, diffSettings, ensureIds, hasAllEdits, mergeLogs, type EditLog } from './shared/editLog';
@@ -121,7 +121,21 @@ export default class BetterTabsPlugin extends Plugin {
 		this.settingTab = new BetterTabsSettingTab(this.app, this);
 		this.addSettingTab(this.settingTab);
 
-		this.register(startHeaderTrace());
+		// Off unless asked for: it wraps functions every plugin uses and watches the whole window.
+		resumeHeaderRecording(this.app);
+		this.register(pauseHeaderRecording);
+		this.addCommand({
+			id: 'record-note-header-hides',
+			name: 'Record what hides note header buttons (for troubleshooting)',
+			icon: 'circle-dot',
+			callback: () => {
+				const on = !isRecordingHeaders();
+				setHeaderRecording(this.app, on);
+				new Notice(on
+					? 'Recording what hides note header buttons. Restart Obsidian to include its start, then copy the note header buttons. That turns recording off.'
+					: 'Stopped recording what hides note header buttons.', on ? 10000 : undefined);
+			},
+		});
 		this.addCommand({
 			id: 'copy-note-header-buttons',
 			name: 'Copy the note header buttons (for troubleshooting)',

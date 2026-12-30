@@ -139,7 +139,9 @@ now and then:
 - Optionally folds the properties block whenever a note switches into reading
   view (click *Properties* to unfold it).
 - *Copy the note header buttons* lists what's in the current note's header,
-  for troubleshooting.
+  for troubleshooting. If a button disappears, first run *Record what hides
+  note header buttons* and restart Obsidian; the list then also says what hid
+  it. Copying the list turns recording off.
 - Or no header button at all: use the commands *Switch to next editing mode*,
   *Switch to live preview*, *Switch to source mode* and *Switch to reading
   view* instead, e.g. as Commander buttons. A Commander note header button

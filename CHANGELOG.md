@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.0.53] - 2026-12-29
+
+### Changed
+
+- The troubleshooting recorder that notes what hides note header buttons no longer runs all the time. Turn it on with the new command "Record what hides note header buttons (for troubleshooting)"; "Copy the note header buttons" turns it off again.
+
+### Fixed
+
+- Turning the plugin off no longer undoes changes other plugins made to the functions the recorder uses.
+
 ## [0.0.52] - 2026-12-28
 
 ### Fixed
