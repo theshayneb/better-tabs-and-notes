@@ -39,6 +39,7 @@ function setup(options: { vim?: boolean; popup?: boolean } = {}) {
 		getViewState: () => ({ type: 'markdown', state: { ...state } }),
 		setViewState: async (s: { state: typeof state }) => { state = s.state; states.push(s.state.mode + (s.state.source ? '/source' : '')); },
 	};
+	view.leaf = leaf;
 	const settings = structuredClone(DEFAULT_SETTINGS);
 	const app = {
 		vault: { getConfig: (k: string) => k === 'vimMode' ? options.vim === true : null },
@@ -46,11 +47,13 @@ function setup(options: { vim?: boolean; popup?: boolean } = {}) {
 	};
 	const feature = new ClickEditFeature({ app, settings } as never);
 	(feature as unknown as { attachToLeaves(): void }).attachToLeaves();
-	globalThis.window = { requestAnimationFrame: () => 0 } as never;
+	// Folding the properties waits for the reading view with a timer; there's nothing to fold here.
+	const foldTimer = vi.fn(() => 0);
+	globalThis.window = { requestAnimationFrame: () => 0, setTimeout: foldTimer } as never;
 	const click = (detail: number, target = element()) => listeners.click({ detail, target });
 	// Obsidian marks every Escape in the editor as handled (defaultPrevented), as here.
 	const key = (key: string) => listeners.keydown({ key, defaultPrevented: true, isComposing: false });
-	return { click, key, states, settings, setMode: (mode: string) => { state = { mode, source: false }; } };
+	return { click, key, states, settings, foldTimer, setMode: (mode: string) => { state = { mode, source: false }; } };
 }
 const tick = () => new Promise(r => setTimeout(r, 0));
 
@@ -94,6 +97,8 @@ describe('click to edit', () => {
 			t.key('Escape');
 			await tick();
 			expect(t.states).toEqual(expected);
+			// Back in reading view, it goes on to fold the properties.
+			expect(t.foldTimer).toHaveBeenCalledTimes(expected.length);
 		}
 	});
 });
