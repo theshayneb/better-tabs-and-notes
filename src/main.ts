@@ -28,6 +28,7 @@ import { PinnedNotesFeature } from './features/pinnedNotes/pinnedNotes';
 import { TaskSweeperFeature } from './features/taskSweeper/taskSweeper';
 import { FloatingNoteFeature } from './features/floatingNote/floatingNote';
 import { EmptyTrashFeature } from './features/emptyTrash/emptyTrash';
+import { SplitGroupsFeature } from './features/splitGroups/splitGroups';
 import { DuplicateNotesFeature } from './features/duplicateNotes/duplicateNotes';
 import { ClickEditFeature } from './features/clickEdit/clickEdit';
 import { BrokenLinksFeature } from './features/brokenLinks/brokenLinks';
@@ -66,6 +67,7 @@ export default class BetterTabsPlugin extends Plugin {
 		taskSweeper: TaskSweeperFeature;
 		floatingNote: FloatingNoteFeature;
 		emptyTrash: EmptyTrashFeature;
+		splitGroups: SplitGroupsFeature;
 		duplicateNotes: DuplicateNotesFeature;
 		clickEdit: ClickEditFeature;
 		brokenLinks: BrokenLinksFeature;
@@ -112,6 +114,7 @@ export default class BetterTabsPlugin extends Plugin {
 			taskSweeper: new TaskSweeperFeature(this),
 			floatingNote: new FloatingNoteFeature(this),
 			emptyTrash: new EmptyTrashFeature(this),
+			splitGroups: new SplitGroupsFeature(this),
 			duplicateNotes: new DuplicateNotesFeature(this),
 			clickEdit: new ClickEditFeature(this),
 			brokenLinks: new BrokenLinksFeature(this),

@@ -1,6 +1,6 @@
 # Better Tabs and Notes
 
-One Obsidian plugin that replaces twenty-one:
+One Obsidian plugin that replaces twenty-two:
 
 | Feature | Replaces |
 | --- | --- |
@@ -22,6 +22,7 @@ One Obsidian plugin that replaces twenty-one:
 | **Floating note**: a note in a small window over any app, shown and hidden with Alt+P from anywhere (desktop) | [PopNote](https://github.com/iijarrett/popnote) |
 | **Click to edit**: double-click a note in reading view to edit it, Escape to go back | [ClickEdit](https://github.com/pauldenni/clickedit) |
 | **Broken links**: point every link to a missing note at the right one in one step, and see every alias a note is linked with | [Broken Link Repair](https://github.com/Strakes99/broken-link-repair) |
+| **Split list groups**: in a base grouped by a list property, a note shows in one group per list item (a switch in the Group menu, per view) | [Bases Split Groups](https://github.com/rcsaquino/obsidian-bases-split-groups) |
 | **Empty trash**: permanently delete everything in Obsidian's `.trash` folder, after asking | Part of [Trash Explorer](https://github.com/proog/obsidian-trash-explorer) |
 | **Duplicate notes**: a dashboard, and a view for Bases, of notes with the same or nearly the same name | (new) |
 | **Pinned notes**: notes pinned to the ribbon, with dividers between icons, or to one menu button | [Pinned Notes Menu](https://github.com/theshayneb/pinned-notes-menu), which combined [Pinned Notes](https://github.com/vasilcoin002/pinned-notes-plugin-obsidian) and [Ribbon Divider](https://github.com/andrewmcgivery/obsidian-ribbon-divider) |
@@ -445,6 +446,7 @@ src/
     clickEdit/         double-click to edit, Escape to read (from ClickEdit)
     brokenLinks/       repair broken links, aliases panel (from Broken Link Repair)
     duplicateNotes/    notes with the same or nearly the same name
+    splitGroups/       one Bases group per list item (from Bases Split Groups)
   shared/editLog.ts    merging settings edits from several devices by edit time
   shared/syncSettle.ts waiting for Obsidian Sync to settle
   shared/deviceMemory.ts things kept on this device only (local storage)

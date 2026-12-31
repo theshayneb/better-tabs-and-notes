@@ -98,6 +98,11 @@ const FEATURE_INFO: Record<FeatureId, { name: string; desc: string; short?: stri
 		short: 'One note in a small window that floats over other apps. Desktop only.',
 		desc: 'One note in its own small window that floats over other apps. A shortcut that works from any app (Alt+P) shows and hides it; pin it on top, fade it, or pick another note. Desktop only.',
 	},
+	splitGroups: {
+		name: 'Split list groups',
+		short: 'In a base grouped by a list property, one group per item in the list.',
+		desc: 'In a base grouped by a list property, put a note in one group for each item in its list (a note with "Finance, Business" shows under Finance and under Business) instead of one group for the whole list. Turn it on per view with "One group per list item" in the base\'s Group menu.',
+	},
 	emptyTrash: {
 		name: 'Empty trash',
 		short: 'Permanently delete everything in Obsidian\'s .trash folder. It always asks first.',
@@ -125,7 +130,7 @@ export const FEATURE_GROUPS: { name: string; ids: FeatureId[] }[] = [
 	{ name: 'Tabs', ids: ['tabs', 'homeTab', 'pinnedIcons'] },
 	{ name: 'Notes within reach', ids: ['dailyNote', 'pinnedNotes', 'floatingNote'] },
 	{ name: 'Reading and editing', ids: ['clickEdit', 'editMode', 'scrollButtons', 'linkIcons'] },
-	{ name: 'Properties', ids: ['propertyTemplates', 'nestedProperties', 'frontmatterLinks', 'frontmatterCleaner', 'bulkProperties'] },
+	{ name: 'Properties', ids: ['propertyTemplates', 'nestedProperties', 'frontmatterLinks', 'frontmatterCleaner', 'bulkProperties', 'splitGroups'] },
 	{ name: 'Tidying up', ids: ['taskSweeper', 'brokenLinks', 'duplicateNotes', 'tagRename', 'emptyTrash'] },
 	{ name: 'Commands', ids: ['hideCommands'] },
 ];
@@ -203,6 +208,7 @@ export class BetterTabsSettingTab extends PluginSettingTab {
 			clickEdit: (el, more) => this.renderClickEdit(el, more),
 			brokenLinks: el => this.renderBrokenLinks(el),
 			emptyTrash: el => this.renderEmptyTrash(el),
+			splitGroups: el => this.note(el, this.plugin.features.splitGroups.originalPluginOn() ? 'Bases Split Groups is on, so this does nothing: turn that plugin off in Community plugins and reopen Obsidian to use this instead (your views keep their switches).' : 'Open a base grouped by a property of type List, open its Group menu and turn on "One group per list item". The switch is kept per view, in the .base file. It works in table, cards, list and kanban views and needs Obsidian 1.15 or later. If the switch is missing, set the property\'s type to List.'),
 			duplicateNotes: el => this.renderDuplicateNotes(el),
 		};
 		for (const group of FEATURE_GROUPS) {

@@ -1732,3 +1732,11 @@
 }
 
 /* Tipo de enlace de una fuente extra (hechizo, criatura…), delante del nombre. */
+
+/* Split list groups (Bases Split Groups): the switch in the Group menu. */
+.bases-split-groups-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--size-4-2);
+}

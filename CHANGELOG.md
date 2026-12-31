@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.0.56] - 2026-12-31
+
+### Added
+
+- Split list groups, from Bases Split Groups by rcsaquino. In a base grouped by a list property, a note now shows in one group for each item in its list: a note with `category: [Finance, Business]` shows under Finance and under Business, instead of in one "Finance, Business" group. Turn it on for a view with "One group per list item" in the base's Group menu (shown only when the property's type is List). It works in table, cards, list and kanban views, keeps the joined order separate from the split one, and needs Obsidian 1.15 or later. While Bases Split Groups itself is on, this does nothing; turn that plugin off (then reopen Obsidian) and your views keep their switches.
+
 ## [0.0.55] - 2026-12-30
 
 ### Fixed
